@@ -123,7 +123,7 @@ export default function UserManagerView({
                                                     width: '32px',
                                                     height: '32px',
                                                     borderRadius: '50%',
-                                                    background: isAdmin ? 'linear-gradient(135deg, var(--primary-bg), #7c3aed)' : 'var(--bg-muted)',
+                                                    background: isAdmin ? 'var(--primary-bg)' : 'var(--bg-muted)',
                                                     color: isAdmin ? 'var(--text-on-color)' : 'var(--text-main)',
                                                     display: 'flex',
                                                     alignItems: 'center',

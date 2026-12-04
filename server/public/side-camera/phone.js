@@ -4,7 +4,7 @@ import { orientationDistance, tiltDistance, evaluatePersonFraming, placementCrit
 // All local detection thresholds are deliberately visible for real-device calibration.
 const PREVIEW_MS = 500, DETECTION_MS = 1000, HEARTBEAT_MS = 5000;
 const PREVIEW_WIDTH = 480, JPEG_QUALITY = 0.5, MAX_PREVIEW_BYTES = 60 * 1024;
-const MIN_LUMINANCE = 35, DARK_LUMINANCE = 18, FLAT_CONTRAST = 10, STEADY_DEGREES = 5, PLACEMENT_MS = 3000;
+const MIN_LUMINANCE = 35, DARK_LUMINANCE = 24, FLAT_CONTRAST = 15, BLUR_SHARPNESS = 4.5, BLUR_MAX_CONTRAST = 28, STEADY_DEGREES = 5, PLACEMENT_MS = 3000;
 const HOLD_GRACE_MISSES = 1, WORKSTATION_ASSIST_DELAY_MS = 12000;
 const MOVED_DEGREES = 10, MOVED_MS = 3000, MOVED_COOLDOWN_MS = 60000, OBSTRUCTED_MS = 5000;
 const DETECTION_CONFIDENCE = 0.38, SENSOR_MAX_AGE_MS = 12000;
@@ -23,7 +23,7 @@ const workstationFallbackBox = document.getElementById('workstation-fallback-box
 const confirmWorkstationBtn = document.getElementById('btn-confirm-workstation');
 
 let socket, stream, detector, wakeLock, token, sessionId, orientation = null, orientationAt = 0;
-let baseline = null, verified = false, lastLuminance = 0, lastContrast = 50, holdSince = null, holdMisses = 0, samples = [];
+let baseline = null, verified = false, lastLuminance = 0, lastContrast = 50, lastSharpness = 20, holdSince = null, holdMisses = 0, samples = [];
 let lastSetupDetections = [], lastPersonCheck = { ok: false, reason: 'missing' }, workstationMissingSince = null, workstationAssisted = false;
 let movedSince = null, darkSince = null, lastMoved = -Infinity, obstructionReported = false;
 let lastDetectTs = 0, lastAiScanAt = -Infinity, secondPersonChecks = 0, absentChecks = 0, objectStreak = { key: null, count: 0 };
@@ -37,22 +37,34 @@ history.replaceState(null, '', location.pathname); // Never leave the pairing se
 function trackLive() { return stream?.getVideoTracks()[0]?.readyState === 'live'; }
 
 function readFrameStats() {
-    if (!video.videoWidth || !trackLive()) return { luminance: lastLuminance, contrast: lastContrast };
+    if (!video.videoWidth || !trackLive()) return { luminance: lastLuminance, contrast: lastContrast, sharpness: lastSharpness };
     const ctx = luminanceCanvas.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(video, 0, 0, 32, 24);
     const pixels = ctx.getImageData(0, 0, 32, 24).data;
-    const count = pixels.length / 4;
+    const w = 32, h = 24, count = w * h;
+    const lum = new Float32Array(count);
     let sum = 0, sumSq = 0;
-    for (let i = 0; i < pixels.length; i += 4) {
+    for (let idx = 0, i = 0; idx < count; idx++, i += 4) {
         const y = .2126 * pixels[i] + .7152 * pixels[i + 1] + .0722 * pixels[i + 2];
+        lum[idx] = y;
         sum += y;
         sumSq += y * y;
+    }
+    let edgeSum = 0, edgeCount = 0;
+    for (let row = 0; row < h; row++) {
+        const rowOff = row * w;
+        for (let col = 0; col < w; col++) {
+            const cur = lum[rowOff + col];
+            if (col + 1 < w) { edgeSum += Math.abs(cur - lum[rowOff + col + 1]); edgeCount++; }
+            if (row + 1 < h) { edgeSum += Math.abs(cur - lum[rowOff + w + col]); edgeCount++; }
+        }
     }
     const mean = sum / count;
     const variance = Math.max(0, (sumSq / count) - mean * mean);
     lastLuminance = mean;
     lastContrast = Math.sqrt(variance);
-    return { luminance: lastLuminance, contrast: lastContrast };
+    lastSharpness = edgeCount ? edgeSum / edgeCount : 0;
+    return { luminance: lastLuminance, contrast: lastContrast, sharpness: lastSharpness };
 }
 
 function readLuminance() { return readFrameStats().luminance; }
@@ -140,9 +152,20 @@ async function flushEvidence() {
         for (const [key, value] of Object.entries(event.payload)) form.append(key, typeof value === 'object' ? JSON.stringify(value) : value);
         form.append('screenshot', event.blob, 'side-camera.jpg');
         const response = await fetch('/violation', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form, signal: AbortSignal.timeout(10000) });
-        if (response.ok) { pending.shift(); delivered = true; connection.textContent = 'Connected · snapshot delivered'; }
+        if (response.ok) { pending.shift(); delivered = true; connection.textContent = `Connected · snapshot delivered (${event.payload.type})`; }
         else if (response.status < 500 && response.status !== 429) {
-            pending.shift(); delivered = true; connection.textContent = response.status === 409 ? 'Waiting for the exam to begin' : 'Snapshot rejected. Ask your examiner to check the session.';
+            pending.shift(); delivered = true;
+            if (response.status === 409) {
+                // Pre-exam / waiting-room 409 must not mute future alerts once the exam actually starts.
+                if (event.meta?.isObstruction) obstructionReported = false;
+                if (event.meta?.isMoved) lastMoved = -Infinity;
+                if (event.meta?.cooldownKey) delete lastAiAlertAt[event.meta.cooldownKey];
+                connection.textContent = 'Waiting for the exam to begin (alerts activate once started)';
+            } else {
+                let errMsg = '';
+                try { errMsg = (await response.json())?.error || ''; } catch {}
+                connection.textContent = errMsg ? `Snapshot rejected (${response.status}): ${errMsg}` : `Snapshot rejected (${response.status}). Ask your examiner to check the session.`;
+            }
         }
     } catch { connection.textContent = 'Offline · snapshot waiting to retry. Keep this page open.'; }
     finally { flushing = false; }
@@ -177,7 +200,7 @@ async function uploadReferencePhoto(source = 'initial') {
     }
 }
 
-async function violation(type, reason, extraDetails = {}, severity = 3) {
+async function violation(type, reason, extraDetails = {}, severity = 3, meta = {}) {
     const image = snapshot(false);
     if (!image) { connection.textContent = 'No camera frame available. Restore the camera and inform the examiner.'; return; }
     if (pending.length >= 5) { connection.textContent = 'Connection unavailable; evidence queue full. Inform the examiner.'; return; }
@@ -185,7 +208,7 @@ async function violation(type, reason, extraDetails = {}, severity = 3) {
         const blob = dataUrlToBlob(image);
         pending.push({ payload: { sessionId, source: 'side_camera', type, severity,
             timestamp: new Date(Date.now() + serverOffset).toISOString(), eventId: crypto.randomUUID(),
-            details: { reason, ...extraDetails } }, blob });
+            details: { reason, ...extraDetails } }, blob, meta });
         flushEvidence();
     } catch (err) {
         console.error('Failed to prepare side-camera snapshot:', err);
@@ -240,7 +263,7 @@ if (confirmWorkstationBtn) {
 function inspect() {
     if (!running) return;
     const now = performance.now();
-    const { luminance, contrast } = readFrameStats();
+    const { luminance, contrast, sharpness } = readFrameStats();
 
     const hasRecentOrientation = Boolean(orientation && (now - orientationAt <= SENSOR_MAX_AGE_MS || fixedStandMode));
     if (!hasRecentOrientation && !fixedStandMode) {
@@ -367,7 +390,7 @@ function inspect() {
         movedSince ??= now;
         if (now - movedSince > MOVED_MS && now - lastMoved >= MOVED_COOLDOWN_MS) {
             lastMoved = now;
-            violation('secondary_camera_moved', 'Phone moved more than 10 degrees from verified placement for over 3 seconds');
+            violation('secondary_camera_moved', 'Phone moved more than 10 degrees from verified placement for over 3 seconds', {}, 3, { isMoved: true });
         }
     } else {
         movedSince = null;
@@ -375,20 +398,21 @@ function inspect() {
 
     const isDark = luminance < DARK_LUMINANCE;
     const isFlatBlocked = contrast < FLAT_CONTRAST;
+    const isBlurredBlocked = sharpness < BLUR_SHARPNESS && contrast < BLUR_MAX_CONTRAST;
     const statusList = document.getElementById('criteria');
 
-    if (!trackLive() || isDark || isFlatBlocked) {
+    if (!trackLive() || isDark || isFlatBlocked || isBlurredBlocked) {
         darkSince ??= now;
         const elapsedSec = ((now - darkSince) / 1000).toFixed(1);
-        if (statusList) statusList.textContent = `Camera obstructed (${elapsedSec}s / 5s) · Light: ${Math.round(luminance)} · Contrast: ${Math.round(contrast)}`;
+        if (statusList) statusList.textContent = `Camera obstructed (${elapsedSec}s / 5s) · Light: ${Math.round(luminance)} · Contrast: ${Math.round(contrast)} · Sharpness: ${sharpness.toFixed(1)}`;
         if (!obstructionReported && (!trackLive() || now - darkSince > OBSTRUCTED_MS)) {
             obstructionReported = true;
             const reason = !trackLive()
                 ? 'Camera video track ended; snapshot is the last available frame'
                 : isDark
                 ? 'Camera view near black for over 5 seconds'
-                : 'Camera lens blocked / covered by flat object (e.g. paper or hand) for over 5 seconds';
-            violation('secondary_camera_obstructed', reason);
+                : 'Camera lens blocked / covered (e.g. hand or paper) for over 5 seconds';
+            violation('secondary_camera_obstructed', reason, { luminance: Math.round(luminance), contrast: Math.round(contrast), sharpness: Number(sharpness.toFixed(1)) }, 3, { isObstruction: true });
         }
         return;
     } else {
@@ -412,7 +436,7 @@ function inspect() {
         const triggerWithCooldown = (key, type, reason, details, severity) => {
             if (now - (lastAiAlertAt[key] ?? -Infinity) < AI_COOLDOWN_MS) return;
             lastAiAlertAt[key] = now;
-            violation(type, reason, details, severity);
+            violation(type, reason, details, severity, { cooldownKey: key });
         };
 
         if (frame.secondPerson) {

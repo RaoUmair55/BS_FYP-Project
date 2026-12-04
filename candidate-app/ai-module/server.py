@@ -140,30 +140,70 @@ def kill_app(payload: dict):
 
     killed = 0
     skipped_protected = False
+    access_denied = False
+    killed_procs = []
     for proc in psutil.process_iter(['name', 'pid']):
         try:
-            if proc.info.get('name', '').lower() == target_lower:
+            if (proc.info.get('name') or '').lower() == target_lower:
                 if proc.info.get('pid') in protected_pids:
                     skipped_protected = True
                     continue
                 proc.kill()
+                killed_procs.append(proc)
                 killed += 1
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
+        except psutil.AccessDenied:
+            access_denied = True
+        except psutil.NoSuchProcess:
             pass
 
     if skipped_protected and killed == 0:
         return {"success": False, "error": f"Protected proctoring process '{target}' cannot be terminated"}
 
-    # If psutil couldn't kill it (e.g. UWP / Windows Store app), try taskkill only when no protected PID matched
-    if killed == 0 and not skipped_protected:
+    # Wait briefly for killed processes to actually exit before returning to self-check
+    if killed_procs:
         try:
-            res = subprocess.run(["taskkill", "/F", "/IM", target], capture_output=True)
-            if res.returncode == 0:
-                killed += 1
+            psutil.wait_procs(killed_procs, timeout=1.5)
         except Exception:
             pass
 
-    return {"success": True, "killed": killed}
+    # Check if any non-protected instances of target are still alive
+    def _count_remaining():
+        cnt = 0
+        for p in psutil.process_iter(['name', 'pid']):
+            try:
+                if (p.info.get('name') or '').lower() == target_lower and p.info.get('pid') not in protected_pids:
+                    cnt += 1
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+        return cnt
+
+    remaining = _count_remaining()
+
+    # If processes remain (e.g. UWP/multi-process app or AccessDenied) and no protected PID matched, run taskkill /F /T
+    if (remaining > 0 or (killed == 0 and access_denied)) and not skipped_protected:
+        try:
+            res = subprocess.run(
+                ["taskkill", "/F", "/T", "/IM", target],
+                capture_output=True,
+                timeout=4.0,
+                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+            )
+            if res.returncode == 0:
+                killed += 1
+            time.sleep(0.35)
+            remaining = _count_remaining()
+        except Exception:
+            pass
+
+    if remaining > 0:
+        return {
+            "success": False,
+            "killed": killed,
+            "remaining": remaining,
+            "error": f"Could not close '{target}' automatically. Please close it manually and click Recheck."
+        }
+
+    return {"success": True, "killed": killed, "remaining": 0}
 
 import cv2
 import base64
@@ -199,22 +239,11 @@ def detect_face(payload: dict):
         
         faces = _face_cascade.detectMultiScale(
             gray, 
-            scaleFactor=1.1, 
-            minNeighbors=4, 
+            scaleFactor=1.15, 
+            minNeighbors=3, 
             minSize=(int(w * 0.15), int(h * 0.15))
         )
         
-        # If frontal face not found, try profile face
-        if len(faces) == 0 and not _profile_cascade.empty():
-            profiles = _profile_cascade.detectMultiScale(
-                gray, 
-                scaleFactor=1.1, 
-                minNeighbors=4, 
-                minSize=(int(w * 0.15), int(h * 0.15))
-            )
-            if len(profiles) > 0:
-                faces = profiles
-                
         if len(faces) == 0:
             return {"detected": False, "count": 0}
             

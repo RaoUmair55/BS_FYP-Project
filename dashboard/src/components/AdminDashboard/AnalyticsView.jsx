@@ -9,7 +9,7 @@ import { assetUrl } from '../../services/api';
 import { getInMemoryToken } from '../../context/AuthContext';
 
 const VIOLATION_COLORS = {
-    head_turn_away: '#1a73e8',
+    head_turn_away: '#1F51D6',
     second_person_detected: '#d93025',
     no_face_detected: '#9334e6',
     unauthorized_object: '#e37400',
@@ -24,7 +24,7 @@ const VIOLATION_COLORS = {
 };
 
 const LEGACY_VIOLATION_COLORS = [
-    '#1a73e8', // Google Blue
+    '#1F51D6', // Cobalt Blue
     '#ea4335', // Google Red
     '#f9ab00', // Google Amber
     '#34a853', // Google Green
@@ -596,7 +596,7 @@ export default function AnalyticsView({ stats, loading, assets = [], onPreview, 
                                                                 height: '130px',
                                                                 borderRadius: '6px',
                                                                 overflow: 'hidden',
-                                                                background: '#0f172a',
+                                                                background: '#121317',
                                                                 marginBottom: '10px',
                                                                 cursor: 'pointer',
                                                                 position: 'relative'

@@ -181,6 +181,7 @@ class WhitelistEnforcer:
             "rtkaudioservice64.exe", "ravbg64.exe", "ravcpl64.exe", "rtkngui64.exe", "wavessvc64.exe",
             # Windows system UI, touch keyboard & shell helpers
             "tabtip.exe", "rundll32.exe", "systemsettingsbroker.exe", "appvshnotify.exe", "video.ui.exe",
+            "lockapp.exe", "screenclippinghost.exe",
             # Hyper-V core host services (WSL/Docker shells are NOT exempted in exam mode)
             "vmcompute.exe", "vmms.exe", "vmmem", "vmmemx",
             # Database background daemons
@@ -371,7 +372,7 @@ class WhitelistEnforcer:
                 time.sleep(2.0)
                 continue
 
-            for proc in psutil.process_iter(['pid', 'name', 'username']):
+            for proc in psutil.process_iter(['pid', 'name']):
                 if not self.running:
                     break
                 
@@ -396,14 +397,23 @@ class WhitelistEnforcer:
                     if pid in self.protected_pids:
                         continue
 
-                    # 4. Filter by process owner (must belong to the active logged-in candidate)
-                    username = proc.info.get('username')
-                    if not username:
-                        try:
-                            username = proc.username()
-                        except (psutil.AccessDenied, psutil.NoSuchProcess):
-                            # If psutil cannot query the username, it is a protected Windows service or elevated system daemon
-                            continue
+                    # 4. Teacher allowed tools check (Takes precedence before EXAM_BLOCKED)
+                    if name_lower in self.allowed_apps:
+                        self._inspect_allowed_app(proc, name_lower)
+                        continue
+
+                    # 5. Exam Mode Hard Block / Whitelist check BEFORE expensive username lookup
+                    if self.mode == "exam" and name_lower in self.EXAM_BLOCKED:
+                        pass
+                    elif name_lower in self.whitelist:
+                        continue
+
+                    # 6. Filter by process owner (only for remaining candidate processes)
+                    try:
+                        username = proc.username()
+                    except (psutil.AccessDenied, psutil.NoSuchProcess):
+                        # If psutil cannot query the username, it is a protected Windows service or elevated system daemon
+                        continue
                             
                     if not username:
                         continue
@@ -419,20 +429,6 @@ class WhitelistEnforcer:
                         
                     # Only enforce on processes owned by the current candidate's user session
                     if current_user and current_user not in username_lower:
-                        continue
-                        
-                    # 5. Teacher allowed tools check (Takes precedence before EXAM_BLOCKED)
-                    if name_lower in self.allowed_apps:
-                        self._inspect_allowed_app(proc, name_lower)
-                        continue
-
-                    # 6. Exam Mode Hard Block
-                    if self.mode == "exam" and name_lower in self.EXAM_BLOCKED:
-                        # Fall through to handle_violation immediately, no exceptions
-                        pass
-                        
-                    # 7. Allow whitelisted apps (uses exam_whitelist in exam mode, dev_whitelist in dev mode)
-                    elif name_lower in self.whitelist:
                         continue
 
                     # If we reach here, it's an unauthorized application launched by the candidate
@@ -538,7 +534,7 @@ class WhitelistEnforcer:
         window_titles = self._get_window_titles()
         seen_names = set()
         
-        for proc in psutil.process_iter(['pid', 'name', 'username']):
+        for proc in psutil.process_iter(['pid', 'name']):
             try:
                 name = proc.info.get('name')
                 pid = proc.info.get('pid')
@@ -546,6 +542,8 @@ class WhitelistEnforcer:
                     continue
                     
                 name_lower = name.lower()
+                if name_lower in seen_names:
+                    continue
                 if pid in self.protected_pids: 
                     continue
                 if name_lower in self.SAFETY_LIST: 
@@ -553,12 +551,19 @@ class WhitelistEnforcer:
                 if name_lower in self.KNOWN_BACKGROUND_SERVICES or name_lower.startswith("antigravitysetup"):
                     continue
 
-                username = proc.info.get('username')
-                if not username:
-                    try:
-                        username = proc.username()
-                    except (psutil.AccessDenied, psutil.NoSuchProcess):
-                        continue
+                # Check teacher-permitted tools & whitelist BEFORE expensive Windows username lookup
+                if name_lower in self.allowed_apps:
+                    continue
+
+                if self.mode == "exam" and name_lower in self.EXAM_BLOCKED:
+                    pass # Unauthorized! Fall through to verify user ownership
+                elif name_lower in mode_whitelist or name_lower in self.whitelist:
+                    continue
+
+                try:
+                    username = proc.username()
+                except (psutil.AccessDenied, psutil.NoSuchProcess):
+                    continue
                 if not username:
                     continue
                     
@@ -571,19 +576,7 @@ class WhitelistEnforcer:
                     
                 if current_user and current_user not in username_lower:
                     continue
-                
-                # Check teacher-permitted tools first (takes precedence)
-                if name_lower in self.allowed_apps:
-                    continue
 
-                # In Exam mode, browsers and developer shells are strictly blocked
-                if self.mode == "exam" and name_lower in self.EXAM_BLOCKED:
-                    pass # Unauthorized! Fall through to record
-                elif name_lower in mode_whitelist or name_lower in self.whitelist:
-                    continue
-
-                if name_lower in seen_names:
-                    continue
                 seen_names.add(name_lower)
                 
                 title = window_titles.get(pid)

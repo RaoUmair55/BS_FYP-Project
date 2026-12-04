@@ -269,9 +269,9 @@ function startFaceAlignmentTracking(video) {
     const displayedY = preview.top + preview.height / 2 + (faceCenterY - 0.5) * sourceHeight * scale;
     const targetX = oval.left + oval.width / 2;
     const targetY = oval.top + oval.height / 2;
-    // A small margin for detector jitter: 10% of the oval's full width/height.
-    const isHorizontallyCentered = Math.abs(displayedX - targetX) <= oval.width * 0.10;
-    const isVerticallyCentered = Math.abs(displayedY - targetY) <= oval.height * 0.10;
+    // A small margin for detector jitter: 15% of the oval's full width/height.
+    const isHorizontallyCentered = Math.abs(displayedX - targetX) <= oval.width * 0.15;
+    const isVerticallyCentered = Math.abs(displayedY - targetY) <= oval.height * 0.15;
     const isCentered = isHorizontallyCentered && isVerticallyCentered;
     centeredChecks = isCentered ? centeredChecks + 1 : 0;
 
@@ -295,7 +295,7 @@ function startFaceAlignmentTracking(video) {
         btnCapture.style.background = '#64748b';
         btnCapture.textContent = 'Center Face in Oval to Enable';
       }
-    } else if (centeredChecks < 3) {
+    } else if (centeredChecks < 2) {
       isFaceProperlyAligned = false;
       if (guideEllipse) guideEllipse.setAttribute('stroke', '#f59e0b');
       if (guideText) {
@@ -322,7 +322,7 @@ function startFaceAlignmentTracking(video) {
         btnCapture.textContent = '📸 2. Capture Reference Photo & Calibrate';
       }
     }
-  }, 160);
+  }, 250);
 }
 
 btnCamera.addEventListener('click', /* Function purpose: Handles the click event and updates the associated screen or process state. */ async () => {
@@ -820,8 +820,10 @@ btnApps.addEventListener('click', /* Function purpose: Handles the click event a
            if (result.success) {
                btnApps.click(); // Automatically re-check
            } else {
-               closeBtn.textContent = 'Failed';
-               closeBtn.style.backgroundColor = '#6b7280';
+               closeBtn.disabled = false;
+               closeBtn.textContent = 'Retry Close';
+               closeBtn.style.backgroundColor = '#dc2626';
+               setStatus('check-apps', 'fail', result.error || `Could not close ${app.display}. Please close it manually and click Recheck.`);
            }
         };
 

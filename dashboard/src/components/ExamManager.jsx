@@ -874,7 +874,7 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                                     type="checkbox"
                                                     checked={isSelected}
                                                     onChange={() => { }}
-                                                    style={{ cursor: 'pointer', accentColor: '#1a73e8' }}
+                                                    style={{ cursor: 'pointer', accentColor: 'var(--primary)' }}
                                                 />
                                             </div>
                                         );

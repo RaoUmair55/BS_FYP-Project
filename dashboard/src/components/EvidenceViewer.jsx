@@ -1771,7 +1771,7 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
                     <div 
                         className="md-card" 
                         onClick={(e) => e.stopPropagation()} 
-                        style={{ maxWidth: '90vw', maxHeight: '90vh', padding: '12px', background: '#0f172a', borderRadius: '8px' }}
+                        style={{ maxWidth: '90vw', maxHeight: '90vh', padding: '12px', background: '#121317', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}
                     >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', color: 'var(--text-on-color)' }}>
                             <span style={{ fontSize: '13px', fontWeight: 500 }}>High-Resolution Evidence Snapshot</span>

@@ -386,7 +386,7 @@ function stopBufferRetryLoop() {
 async function killApp(name) {
   try {
     const response = await axios.post(`${getPythonUrl()}/kill-app`, { name }, {
-      timeout: 3000,
+      timeout: 8000,
       proxy: false,
       headers: getLocalIpcHeaders()
     });

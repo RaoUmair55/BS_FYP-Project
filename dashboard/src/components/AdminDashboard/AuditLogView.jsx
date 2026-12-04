@@ -188,7 +188,7 @@ export default function AuditLogView({
                                                         <Info size={14} color="var(--primary)" />
                                                         Audit Action Event Payload
                                                     </div>
-                                                    <pre style={{ margin: 0, padding: '12px', background: '#0f172a', color: '#38bdf8', borderRadius: '6px', fontSize: '12px', overflowX: 'auto' }}>
+                                                    <pre style={{ margin: 0, padding: '12px', background: '#121317', color: '#93c5fd', borderRadius: '8px', fontSize: '12px', fontFamily: 'var(--font-mono)', border: '1px solid rgba(255,255,255,0.08)', overflowX: 'auto' }}>
                                                         {JSON.stringify({
                                                             action: log.action,
                                                             targetType: log.targetType,
