@@ -77,19 +77,22 @@ const REFRESH_COOKIE_NAME = 'refreshToken';
 const REFRESH_COOKIE_MAX_AGE = 14 * 24 * 60 * 60 * 1000; // 14 days
 
 function getCookieOptions() {
+    const isProd = process.env.NODE_ENV === 'production';
     return {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        secure: isProd,
+        // Cross-origin HTTPS deploys (e.g. Vercel dashboard -> Render API) require SameSite=None + Secure.
+        sameSite: isProd ? 'none' : 'strict',
         maxAge: REFRESH_COOKIE_MAX_AGE
     };
 }
 
 function getClearCookieOptions() {
+    const isProd = process.env.NODE_ENV === 'production';
     return {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict'
+        secure: isProd,
+        sameSite: isProd ? 'none' : 'strict'
     };
 }
 

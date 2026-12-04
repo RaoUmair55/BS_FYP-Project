@@ -20,8 +20,8 @@ const Submission = require('./models/Submission');
 const { ownsExam } = require('./middleware/examAccess');
 
 const app = express();
-// Local tunnel agents are the only trusted forwarding proxies in development.
-app.set('trust proxy', 'loopback');
+// Trust 1 reverse-proxy hop in cloud production (e.g. Render/Railway); loopback only in local development.
+app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : 'loopback');
 const server = http.createServer(app);
 
 // Only the phone route relaxes CSP for local WASM.
@@ -32,13 +32,17 @@ app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 app.use(cookieParser());
-const dashboardOrigin = process.env.DASHBOARD_URL || 'http://localhost:5173';
+const allowedDashboardOrigins = (process.env.DASHBOARD_URL || 'http://localhost:5173')
+    .split(',')
+    .map(u => u.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
 app.use(cors((req, callback) => {
     const origin = req.headers.origin;
     if (!origin) {
         return callback(null, { origin: false, credentials: false });
     }
-    if (origin === dashboardOrigin) {
+    const normalizedOrigin = origin.replace(/\/+$/, '');
+    if (allowedDashboardOrigins.includes(normalizedOrigin)) {
         return callback(null, { origin: true, credentials: true });
     }
     // Electron file:// candidate renderer sends Origin: null and authenticates strictly via Bearer JWT (never cookies).

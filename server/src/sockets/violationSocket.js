@@ -7,11 +7,15 @@ const Session = require('../models/Session');
 const mongoose = require('mongoose');
 
 function initSocket(server) {
-    const dashboardUrl = process.env.DASHBOARD_URL || 'http://localhost:5173';
-    
+    const dashboardOrigins = (process.env.DASHBOARD_URL || 'http://localhost:5173')
+        .split(',')
+        .map(u => u.trim().replace(/\/+$/, ''))
+        .filter(Boolean);
+    const publicOrigin = process.env.PUBLIC_URL ? process.env.PUBLIC_URL.trim().replace(/\/+$/, '') : null;
+
     const io = new Server(server, {
         cors: {
-            origin: [dashboardUrl, process.env.PUBLIC_URL, 'null'].filter(Boolean),
+            origin: [...dashboardOrigins, publicOrigin, 'null'].filter(Boolean),
             methods: ["GET", "POST"]
         }
     });
