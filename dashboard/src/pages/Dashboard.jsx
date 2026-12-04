@@ -10,6 +10,7 @@ import EvidenceViewer from '../components/EvidenceViewer';
 import CandidateGrid from '../components/CandidateGrid';
 import AdminDashboard from '../components/AdminDashboard/AdminDashboard';
 import LiveExamChat from '../components/LiveExamChat';
+import SideCameraAlerts from '../components/SideCameraAlerts';
 import ExamTimeExpiryAlert from '../components/ExamTimeExpiryAlert';
 import ActiveExamOverview from '../components/ActiveExamOverview';
 import api, { getActiveSessions } from '../services/api';
@@ -1306,6 +1307,8 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                             ? 'Real-Time Alert Feed'
                                             : rightPanelView === 'grid'
                                             ? 'Candidate Webcam Grid'
+                                            : rightPanelView === 'side_camera'
+                                            ? 'Side-Camera Desk Alerts & Status'
                                             : rightPanelView === 'chat'
                                             ? `Exam Chat & Inquiries (${selectedExamFilter || 'Active Exam'})`
                                             : `Evidence Review: ${selectedSessionId || ''}`}
@@ -1333,6 +1336,17 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                             onClick={() => setRightPanelView('grid')}
                                         >
                                             Webcam Grid
+                                        </button>
+                                        <button
+                                            className={`sub-tab-pill ${rightPanelView === 'side_camera' ? 'active' : ''}`}
+                                            onClick={() => setRightPanelView('side_camera')}
+                                        >
+                                            <span>Side Camera</span>
+                                            {violations.filter(v => v?.source === 'side_camera' || String(v?.type || '').startsWith('secondary_camera_')).length > 0 && (
+                                                <span className="sub-tab-badge danger tabular-nums">
+                                                    {violations.filter(v => v?.source === 'side_camera' || String(v?.type || '').startsWith('secondary_camera_')).length}
+                                                </span>
+                                            )}
                                         </button>
                                         <button
                                             className={`sub-tab-pill ${rightPanelView === 'evidence' ? 'active' : ''}`}
@@ -1391,6 +1405,18 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                             onOpenChat={(sid) => {
                                                 setChatSessionId(sid);
                                                 setRightPanelView('chat');
+                                            }}
+                                        />
+                                    ) : rightPanelView === 'side_camera' ? (
+                                        <SideCameraAlerts
+                                            violations={violations}
+                                            activeSessions={activeSessions}
+                                            examFilter={selectedExamFilter}
+                                            secondaryCameraStatuses={secondaryCameraStatuses}
+                                            secondaryCameraMeta={secondaryCameraMeta}
+                                            onSelectSessionForReview={(sid) => {
+                                                setSelectedSessionId(sid);
+                                                setRightPanelView('evidence');
                                             }}
                                         />
                                     ) : rightPanelView === 'chat' ? (

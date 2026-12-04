@@ -50,8 +50,8 @@ async function watchdog(io, now = new Date()) {
         'secondaryCamera.paired': true, 'secondaryCamera.status': { $ne: 'lost' }, 'secondaryCamera.lastHeartbeatAt': { $lt: cutoff }, $or: [{ 'secondaryCamera.disconnectedAt': null }, { 'secondaryCamera.disconnectedAt': { $lt: cutoff } }] });
     for (const session of sessions) {
         const exam = await Exam.findOne({ $or: [{ examCode: session.examId }, { examId: session.examId }] });
-        if (!exam?.requireSecondaryCamera || exam.status !== 'active' || !exam.startedAt ||
-            (exam.paperPath && !exam.paperReleased) || (exam.endTime && new Date(exam.endTime) <= now) ||
+        if (!exam?.requireSecondaryCamera || exam.status !== 'active' ||
+            (exam.endTime && new Date(exam.endTime) <= now) ||
             (session.endTime && new Date(session.endTime) <= now)) continue;
         const claimed = await Session.findOneAndUpdate({ _id: session._id, status: 'active',
             'secondaryCamera.status': { $ne: 'lost' }, 'secondaryCamera.lastHeartbeatAt': { $lt: cutoff },

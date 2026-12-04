@@ -81,9 +81,16 @@ router.post('/violation', requireViolationAuth, (req, res, next) => (
                 return res.status(401).json({ error: 'Side-camera credential and matching session required' });
             }
             const exam = await Exam.findOne({ $or: [{ examCode: session.examId }, { examId: session.examId }] });
-            if (!exam?.requireSecondaryCamera || exam.status !== 'active' || !session.candidateMonitoringStartedAt || !exam.startedAt ||
+            if (!exam?.requireSecondaryCamera || exam.status !== 'active' || !session.candidateMonitoringStartedAt ||
                 (exam.endTime && new Date(exam.endTime) <= new Date()) ||
-                (exam.paperPath && !exam.paperReleased) || !session.secondaryCamera?.placementVerified || session.status !== 'active') return res.status(409).json({ error: 'Side-camera violations are only accepted during a started exam' });
+                !session.secondaryCamera?.placementVerified || session.status !== 'active') {
+                console.warn('[SideCamera Violation Rejected 409]', {
+                    sessionId: String(session._id), type: req.body.type,
+                    examStatus: exam?.status, monitoringStarted: Boolean(session.candidateMonitoringStartedAt),
+                    placementVerified: Boolean(session.secondaryCamera?.placementVerified), sessionStatus: session.status
+                });
+                return res.status(409).json({ error: 'Side-camera violations are only accepted during a started exam' });
+            }
             const image = req.files?.screenshot?.[0];
             if (!image || image.mimetype !== 'image/jpeg' || image.buffer.length > 512 * 1024 ||
                 image.buffer[0] !== 0xff || image.buffer[1] !== 0xd8 || req.files?.audio) return res.status(400).json({ error: 'One JPEG snapshot under 512 KB is required' });
@@ -94,10 +101,20 @@ router.post('/violation', requireViolationAuth, (req, res, next) => (
         if (typeof rawTimestamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/.test(rawTimestamp)) {
             return res.status(400).json({ error: 'A valid event timestamp with timezone is required' });
         }
-        const timestamp = new Date(rawTimestamp);
+        let timestamp = new Date(rawTimestamp);
         const [year, month, day] = rawTimestamp.slice(0, 10).split('-').map(Number);
-        if (!Number.isFinite(timestamp.getTime()) || month < 1 || month > 12 || day < 1 ||
-            day > new Date(Date.UTC(year, month, 0)).getUTCDate() || timestamp.getTime() > receivedAt.getTime() + 5000) {
+        const invalidDate = !Number.isFinite(timestamp.getTime()) || month < 1 || month > 12 || day < 1 ||
+            day > new Date(Date.UTC(year, month, 0)).getUTCDate();
+        if (invalidDate) {
+            return res.status(400).json({ error: 'Invalid or future event timestamp' });
+        }
+        // Real phones can have clock drift relative to the server; clamp live side-camera timestamps to server time.
+        if (source === 'side_camera' && session.status === 'active') {
+            const sessionStartMs = new Date(session.startTime).getTime();
+            if (timestamp.getTime() > receivedAt.getTime() + 5000 || (Number.isFinite(sessionStartMs) && timestamp.getTime() < sessionStartMs)) {
+                timestamp = receivedAt;
+            }
+        } else if (timestamp.getTime() > receivedAt.getTime() + 5000) {
             return res.status(400).json({ error: 'Invalid or future event timestamp' });
         }
         const numericSeverity = Number(req.body.severity);
