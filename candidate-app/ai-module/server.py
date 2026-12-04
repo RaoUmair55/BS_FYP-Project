@@ -39,12 +39,12 @@ async def require_local_ipc_secret(request: Request, call_next):
 def health_check():
     errors = list(globals().get('startup_errors', []))
     if globals().get('alert_delivery_error'):
-        errors.append(alert_delivery_error)
+        errors.append('alert_delivery_error')
     lab = os.environ.get('EXAM_TYPE') == 'physical_lab'
     self_check = os.environ.get('IS_SELF_CHECK', 'false').lower() in ('true', '1')
     if not lab:
         voice = globals().get('voice_monitor')
-        voice_enabled = not (os.environ.get('APP_MODE') == 'dev' and os.environ.get('VOICE_MONITORING_ENABLED') == 'false')
+        voice_enabled = os.environ.get('VOICE_MONITORING_ENABLED', 'false').strip().lower() == 'true'
         if voice_enabled and (voice is None or voice.vad is None or voice.encoder is None):
             errors.append('Voice model not ready. Check the Python dependencies and voice model installation.')
         if voice is not None and getattr(voice, "verification_error", None):
@@ -135,7 +135,9 @@ def kill_app(payload: dict):
             protected_pids.add(parent.pid)
     except Exception:
         pass
-    if enforcer is not None and hasattr(enforcer, "protected_pids"):
+    if enforcer is not None and hasattr(enforcer, "get_protected_pids"):
+        protected_pids.update(enforcer.get_protected_pids())
+    elif enforcer is not None and hasattr(enforcer, "protected_pids"):
         protected_pids.update(enforcer.protected_pids)
 
     killed = 0

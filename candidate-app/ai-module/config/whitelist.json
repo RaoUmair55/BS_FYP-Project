@@ -1,8 +1,7 @@
 {
   "exam_whitelist": [
     "candidate-app-electron.exe",
-    "settings.exe",
-    "control.exe",
+    "git.exe",
     "shellExperienceHost.exe",
     "SearchHost.exe",
     "SearchIndexer.exe",

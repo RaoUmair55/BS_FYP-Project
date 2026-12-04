@@ -89,7 +89,21 @@ class WhitelistEnforcer:
             "chrome.exe",
             "msedge.exe",
             "firefox.exe",
-            "brave.exe"
+            "brave.exe",
+            "opera.exe",
+            # Remote desktop, screen capture, chat & desktop AI tools
+            "anydesk.exe",
+            "teamviewer.exe",
+            "mstsc.exe",
+            "rustdesk.exe",
+            "obs64.exe",
+            "snippingtool.exe",
+            "screenclippinghost.exe",
+            "discord.exe",
+            "whatsapp.exe",
+            "telegram.exe",
+            "chatgpt.exe",
+            "claude.exe"
         }
 
         # If developer allows dev browsers for testing the dashboard or runs in dev mode,
@@ -148,8 +162,6 @@ class WhitelistEnforcer:
             "memory compression",
             "igfxem.exe",
             "igfxhk.exe",
-            "onedrive.sync.service.exe",
-            "onedrive.exe",
             "wlanext.exe",
             "applemobiledeviceprocess.exe"
         }
@@ -181,7 +193,7 @@ class WhitelistEnforcer:
             "rtkaudioservice64.exe", "ravbg64.exe", "ravcpl64.exe", "rtkngui64.exe", "wavessvc64.exe",
             # Windows system UI, touch keyboard & shell helpers
             "tabtip.exe", "rundll32.exe", "systemsettingsbroker.exe", "appvshnotify.exe", "video.ui.exe",
-            "lockapp.exe", "screenclippinghost.exe",
+            "lockapp.exe", "bingwallpaper.exe", "widgets.exe", "widgetservice.exe",
             # Hyper-V core host services (WSL/Docker shells are NOT exempted in exam mode)
             "vmcompute.exe", "vmms.exe", "vmmem", "vmmemx",
             # Database background daemons
@@ -193,23 +205,39 @@ class WhitelistEnforcer:
             "uninstdaemon.exe", "unins000.exe", "uninst.exe", "installer.exe", "uninstall.exe"
         }
         
-        # Protect this exact AI module process instance
+        # Protect this exact AI module process instance and its Electron host tree
         self.protected_pid = os.getpid()
         self.protected_pids = {self.protected_pid}
-        
-        # Dynamically protect the developer's process tree (e.g., VS Code and its terminals).
-        # This prevents the AI module from committing suicide by killing the terminal/IDE hosting it.
+        self.electron_root_pid = None
+
+        # Dynamically protect our Electron host process and dev parent tree.
         try:
             curr = psutil.Process(self.protected_pid)
             while curr.parent() is not None and curr.parent().name().lower() not in self.SAFETY_LIST:
                 curr = curr.parent()
                 self.protected_pids.add(curr.pid)
-            
-            # Protect all descendants of the dev environment root (protects sibling dev servers)
+                if curr.name().lower() in ("electron.exe", "candidate-app-electron.exe"):
+                    self.electron_root_pid = curr.pid
+
+            # Protect all descendants of the root at startup
             for child in curr.children(recursive=True):
                 self.protected_pids.add(child.pid)
         except Exception:
             pass
+
+    # Function purpose: Returns protected PIDs including newly spawned Electron renderer/GPU/utility child processes.
+    def get_protected_pids(self):
+        pids = set(self.protected_pids)
+        pids.add(os.getpid())
+        if self.electron_root_pid:
+            pids.add(self.electron_root_pid)
+            try:
+                root = psutil.Process(self.electron_root_pid)
+                for child in root.children(recursive=True):
+                    pids.add(child.pid)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+        return pids
 
     # Function purpose: Normalizes the exam’s permitted application configuration.
     def _parse_allowed_apps(self, raw_allowed):
@@ -372,6 +400,7 @@ class WhitelistEnforcer:
                 time.sleep(2.0)
                 continue
 
+            live_protected = self.get_protected_pids()
             for proc in psutil.process_iter(['pid', 'name']):
                 if not self.running:
                     break
@@ -393,8 +422,8 @@ class WhitelistEnforcer:
                     if name_lower in self.KNOWN_BACKGROUND_SERVICES or name_lower.startswith("antigravitysetup"):
                         continue
 
-                    # 3. Protect the AI module and its dev environment dynamically
-                    if pid in self.protected_pids:
+                    # 3. Protect the AI module, its Electron host tree (including live child renderers), and dev environment
+                    if pid in live_protected:
                         continue
 
                     # 4. Teacher allowed tools check (Takes precedence before EXAM_BLOCKED)
@@ -534,6 +563,7 @@ class WhitelistEnforcer:
         window_titles = self._get_window_titles()
         seen_names = set()
         
+        live_protected = self.get_protected_pids()
         for proc in psutil.process_iter(['pid', 'name']):
             try:
                 name = proc.info.get('name')
@@ -544,7 +574,7 @@ class WhitelistEnforcer:
                 name_lower = name.lower()
                 if name_lower in seen_names:
                     continue
-                if pid in self.protected_pids: 
+                if pid in live_protected: 
                     continue
                 if name_lower in self.SAFETY_LIST: 
                     continue

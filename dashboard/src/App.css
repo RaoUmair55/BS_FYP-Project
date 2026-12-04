@@ -258,3 +258,12 @@ table td,
     transform: translateY(0);
   }
 }
+
+/* Sileo Toast Description Contrast Fix (matches non-inverted light/dark toast fills in App.jsx) */
+[data-sileo-viewport][data-theme="light"] [data-sileo-description] {
+  color: var(--text-secondary, #4b5563);
+}
+
+[data-sileo-viewport][data-theme="dark"] [data-sileo-description] {
+  color: var(--text-secondary, #c5c9d6);
+}

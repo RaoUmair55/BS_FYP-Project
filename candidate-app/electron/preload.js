@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('api', {
   captureIdentityPhoto: /* Function purpose: Sends the capture-identity-photo request to Electron through the restricted preload bridge. */ () => ipcRenderer.invoke('capture-identity-photo'),
   getMonitoringHealth: /* Function purpose: Sends the monitoring-health request to Electron through the restricted preload bridge. */ () => ipcRenderer.invoke('monitoring-health'),
   finishExam: /* Function purpose: Sends the finish-exam request to Electron through the restricted preload bridge. */ () => ipcRenderer.invoke('finish-exam'),
+  quitApp: /* Function purpose: Requests a clean application exit once the exam is finished. */ () => ipcRenderer.invoke('quit-app'),
   checkApps: /* Function purpose: Sends the check-apps request to Electron through the restricted preload bridge. */ () => ipcRenderer.invoke('check-apps'),
   killApp: /* Function purpose: Sends the kill-app request to Electron through the restricted preload bridge. */ (name) => ipcRenderer.invoke('kill-app', name),
   login: /* Function purpose: Sends the login request to Electron through the restricted preload bridge. */ (entryData) => ipcRenderer.invoke('login', entryData),

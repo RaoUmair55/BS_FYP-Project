@@ -422,6 +422,7 @@ router.get('/:sessionId/status', requireSessionOrOwnedTeacher({ allowInactive: t
             studentName: session.studentName || session.studentId,
             rollNumber: session.rollNumber || session.studentId,
             examId: session.examId,
+            examStatus: exam ? exam.status : null,
             status: session.status,
             startTime: session.startTime,
             endTime: examEndTime,

@@ -140,6 +140,29 @@ async function createWindow() {
     }
   });
 
+  // Strict kiosk/Alt+Tab refocus guard during active exam when no external tools are permitted
+  const enforceExamFocus = () => {
+    if (!getExamActive() || isDevMode() || isAppQuitting) return;
+    if ((activeSessionInfo.allowedApplications || []).length > 0) return;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    setTimeout(() => {
+      if (!getExamActive() || isDevMode() || isAppQuitting || !mainWindow || mainWindow.isDestroyed()) return;
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.setAlwaysOnTop(true, 'screen-saver');
+      if (!mainWindow.isKiosk()) mainWindow.setKiosk(true);
+      mainWindow.show();
+      mainWindow.focus();
+      mainWindow.moveTop();
+    }, 60);
+  };
+  mainWindow.on('blur', enforceExamFocus);
+  mainWindow.on('minimize', (event) => {
+    if (getExamActive() && !isDevMode() && (activeSessionInfo.allowedApplications || []).length === 0) {
+      event.preventDefault();
+      enforceExamFocus();
+    }
+  });
+
   mainWindow.webContents.on('render-process-gone', /* Function purpose: Handles the render-process-gone event and updates the associated screen or process state. */ (event, details) => {
     console.error('[Electron] Renderer process crashed/gone:', details);
   });
@@ -623,9 +646,26 @@ ipcMain.handle('finish-exam', /* Function purpose: Verifies server-confirmed com
   setExamActive(false);
   cleanupDisplayMonitoring();
   cleanUpPythonProcess();
-  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
-    mainWindow.setFullScreen(false);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isKiosk()) mainWindow.setKiosk(false);
+    mainWindow.setAlwaysOnTop(false);
+    mainWindow.setMinimizable(true);
+    mainWindow.setClosable(true);
+    if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
   }
+  return { success: true };
+});
+
+ipcMain.handle('quit-app', /* Function purpose: Exits the Candidate App cleanly once the exam is no longer active. */ () => {
+  if (getExamActive() && !isDevMode()) {
+    return { success: false, error: 'Cannot exit while exam is still active.' };
+  }
+  isAppQuitting = true;
+  cleanupDisplayMonitoring();
+  cleanUpPythonProcess();
+  stopBufferRetryLoop();
+  stopReceiver();
+  app.quit();
   return { success: true };
 });
 
@@ -849,7 +889,12 @@ ipcMain.handle('start-exam-mode', /* Function purpose: Starts exam monitoring an
         setExamActive(true);
         if (!isDevMode() && mainWindow && !mainWindow.isDestroyed()) {
           if ((activeSessionInfo.allowedApplications || []).length === 0) {
+            mainWindow.setMinimizable(false);
+            mainWindow.setClosable(false);
+            mainWindow.setAlwaysOnTop(true, 'screen-saver');
+            mainWindow.setKiosk(true);
             mainWindow.setFullScreen(true);
+            mainWindow.focus();
           } else {
             mainWindow.maximize();
           }

@@ -459,6 +459,12 @@ function startSessionStatusPolling() {
         return;
       }
 
+      // Check if exam has been ended by examiner (or session marked completed server-side)
+      if (data.examStatus === 'ended' || data.examStatus === 'completed' || data.status === 'completed') {
+        await handleExamEndedByTeacher();
+        return;
+      }
+
       // Check if question paper was released by examiner to exit waiting lobby
       if (data.paperReleased === true && !isPaperLoaded) {
         if (data.endTime) {
@@ -800,10 +806,11 @@ function showPreExistingFileModal(data) {
 }
 
 // Function purpose: Stops exam interaction when the server reports that the session has ended.
-function handleSessionTerminated(reason) {
-  window.api.finishExam().catch(console.error);
+async function handleSessionTerminated(reason) {
+  isSubmitted = true;
   if (statusInterval) clearInterval(statusInterval);
   if (timerInterval) clearInterval(timerInterval);
+  await window.api.finishExam().catch(console.error);
 
   let termOverlay = document.getElementById('sessionTerminatedOverlay');
   if (!termOverlay) {
@@ -826,9 +833,83 @@ function handleSessionTerminated(reason) {
       Reason: <strong>"${escapeHtml(String(reason || 'Terminated by examiner for integrity violation'))}"</strong>
     </p>
     <div style="background:#1e293b; border:1px solid #334155; padding:12px 20px; border-radius:6px; font-size:13px; color:#94a3b8;">
-      Your exam inputs have been locked by the examiner. Please contact your invigilator/teacher for further instructions.
+      Your exam inputs have been locked by the examiner. Closing IntegrityFlow in <strong id="termExitCountdown">4</strong>s...
     </div>
   `;
+
+  let remaining = 4;
+  const cd = setInterval(() => {
+    remaining -= 1;
+    const el = document.getElementById('termExitCountdown');
+    if (el) el.textContent = String(Math.max(0, remaining));
+    if (remaining <= 0) {
+      clearInterval(cd);
+      if (window.api && typeof window.api.quitApp === 'function') {
+        window.api.quitApp().catch(console.error);
+      }
+    }
+  }, 1000);
+}
+
+// Function purpose: Auto-finishes and exits the Candidate App when the examiner ends the exam.
+let examEndHandled = false;
+async function handleExamEndedByTeacher() {
+  if (examEndHandled) return;
+  examEndHandled = true;
+  if (statusInterval) clearInterval(statusInterval);
+  if (timerInterval) clearInterval(timerInterval);
+
+  // Best-effort auto-submit if candidate hasn't submitted yet
+  if (!isSubmitted && typeof autoSubmitExam === 'function') {
+    try {
+      await autoSubmitExam();
+    } catch (e) {
+      console.warn('[ExamScreen] Auto-submit on teacher end failed:', e);
+    }
+  }
+  isSubmitted = true;
+  await window.api.finishExam().catch(console.error);
+  if (sessionInfo?.sessionId) {
+    localStorage.removeItem(`integrityflow_draft_${sessionInfo.sessionId}`);
+  }
+
+  let endOverlay = document.getElementById('examEndedOverlay');
+  if (!endOverlay) {
+    endOverlay = document.createElement('div');
+    endOverlay.id = 'examEndedOverlay';
+    endOverlay.style.cssText = `
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(8px);
+      z-index: 1000000; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; color: white; padding: 24px;
+    `;
+    document.body.appendChild(endOverlay);
+  }
+  endOverlay.innerHTML = `
+    <div style="background:#10b981; width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-bottom:16px;">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    </div>
+    <h1 style="font-size:24px; font-weight:700; margin-bottom:8px; color:#34d399;">EXAM ENDED BY EXAMINER</h1>
+    <p style="font-size:15px; color:#cbd5e1; max-width:480px; margin-bottom:24px; line-height:1.5;">
+      Your exam session has ended and monitoring has stopped.
+    </p>
+    <div style="background:#1e293b; border:1px solid #334155; padding:12px 20px; border-radius:6px; font-size:13px; color:#94a3b8;">
+      Closing IntegrityFlow automatically in <strong id="endExitCountdown">3</strong>s...
+    </div>
+  `;
+
+  let remaining = 3;
+  const cd = setInterval(() => {
+    remaining -= 1;
+    const el = document.getElementById('endExitCountdown');
+    if (el) el.textContent = String(Math.max(0, remaining));
+    if (remaining <= 0) {
+      clearInterval(cd);
+      if (window.api && typeof window.api.quitApp === 'function') {
+        window.api.quitApp().catch(console.error);
+      }
+    }
+  }, 1000);
 }
 
 // Function purpose: Restores the candidate answer draft from local storage.
