@@ -85,7 +85,7 @@ IntegrityFlow is composed of three main components:
 ```bash
 cd server
 npm install
-# Ensure MongoDB is running and .env is configured
+
 npm run dev
 ```
 
