@@ -21,7 +21,7 @@ IntegrityFlow is composed of three main components:
 
 ---
 
-## Completed Modules & Features
+# Completed Modules & Features
 
 - **Module 1: Whitelist Enforcement & Pre-Existing Notes Guard**
   - Actively polls running system processes and enforces a strict whitelist.
