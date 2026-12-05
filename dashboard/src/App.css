@@ -260,10 +260,11 @@ table td,
 }
 
 /* Sileo Toast Description Contrast Fix (matches non-inverted light/dark toast fills in App.jsx) */
-[data-sileo-viewport][data-theme="light"] [data-sileo-description] {
-  color: var(--text-secondary, #4b5563);
+:root[data-theme="light"] [data-sileo-viewport] [data-sileo-description],
+[data-sileo-viewport] [data-sileo-description] {
+  color: #374151 !important;
 }
 
-[data-sileo-viewport][data-theme="dark"] [data-sileo-description] {
-  color: var(--text-secondary, #c5c9d6);
+:root[data-theme="dark"] [data-sileo-viewport] [data-sileo-description] {
+  color: #d1d5db !important;
 }
