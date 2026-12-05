@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Shield, Mail, Lock, AlertCircle, ArrowRight, Sparkles } from 'lucide-react';
+import { Shield, Mail, Lock, AlertCircle, ArrowRight, Sparkles, Download } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import './Auth.css';
@@ -199,6 +199,40 @@ export default function Login({ onNavigate }) {
                     >
                         Sign Up
                     </button>
+                </div>
+
+                <div style={{
+                    marginTop: '14px',
+                    paddingTop: '14px',
+                    borderTop: '1px solid var(--border-subtle)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px'
+                }}>
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        Taking an exam?
+                    </span>
+                    <a
+                        href="https://github.com/RaoUmair55/BS_FYP-Project/releases/latest"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: 'var(--primary)',
+                            textDecoration: 'none',
+                            padding: '5px 10px',
+                            borderRadius: '8px',
+                            background: 'var(--primary-soft)'
+                        }}
+                    >
+                        <Download size={13} />
+                        <span>Download Candidate App</span>
+                    </a>
                 </div>
             </div>
         </div>

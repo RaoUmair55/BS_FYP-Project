@@ -14,7 +14,7 @@ from PIL import Image
 from .CaptureProvider import CaptureProvider
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SCREENSHOT_DIR = os.path.join(BASE_DIR, 'screenshots')
+SCREENSHOT_DIR = os.environ.get('AI_SCREENSHOT_DIR') or os.path.join(BASE_DIR, 'screenshots')
 MAX_SIZE_KB = 200
 MAX_SIZE_BYTES = MAX_SIZE_KB * 1024
 

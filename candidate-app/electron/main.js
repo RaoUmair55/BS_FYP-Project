@@ -16,14 +16,32 @@ const { randomUUID, randomBytes } = require('crypto');
 const { StringDecoder } = require('string_decoder');
 const { spawn, execSync } = require('child_process');
 const { startReceiver, stopReceiver } = require('./ipc/violationForwarder');
-const { checkPythonHealth, setPythonPort, getPythonUrl, getLastPythonHealthError, forwardViolationToServer, killApp, startBufferRetryLoop, stopBufferRetryLoop, setExamActive, getExamActive, setSessionToken, setLocalIpcSecret, getLocalIpcHeaders } = require('./ipc/pythonBridge');
+const { checkPythonHealth, setPythonPort, getPythonUrl, getLastPythonHealthError, forwardViolationToServer, killApp, startBufferRetryLoop, stopBufferRetryLoop, setExamActive, getExamActive, setSessionToken, setLocalIpcSecret, getLocalIpcHeaders, setAllowedEvidenceRoots } = require('./ipc/pythonBridge');
 const { isAllowedRendererUrl, isAllowedPermission, shouldBlockShortcut, verifySessionEndedOnServer } = require('./ipc/windowSecurity');
 const violationBuffer = require('./ipc/violationBuffer');
 const { getPythonExecutable } = require('./ipc/pythonRuntime');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+const packagedEnvPath = app.isPackaged ? path.join(process.resourcesPath, '.env') : '';
+const devEnvPath = path.join(__dirname, '..', '.env');
+require('dotenv').config({ path: (packagedEnvPath && fs.existsSync(packagedEnvPath)) ? packagedEnvPath : devEnvPath });
 
-const RENDERER_DIR = path.resolve(__dirname, '..', 'renderer');
-const isDevMode = () => (process.env.APP_MODE || '').trim().toLowerCase() === 'dev';
+const RENDERER_DIR = app.isPackaged
+  ? path.join(process.resourcesPath, 'renderer')
+  : path.resolve(__dirname, '..', 'renderer');
+const DEFAULT_SERVER_URL = process.env.SERVER_URL || (app.isPackaged ? 'https://bs-fyp-project.onrender.com' : 'http://localhost:5000');
+const isDevMode = () => !app.isPackaged && (process.env.APP_MODE || '').trim().toLowerCase() === 'dev';
+function getEvidenceDirs() {
+  if (app.isPackaged) {
+    const base = app.getPath('userData');
+    return {
+      screenshotDir: path.join(base, 'screenshots'),
+      audioDir: path.join(base, 'audio_evidence')
+    };
+  }
+  return {
+    screenshotDir: path.join(__dirname, '..', 'ai-module', 'screenshots'),
+    audioDir: path.join(__dirname, '..', 'ai-module', 'audio_evidence')
+  };
+}
 const LOCAL_IPC_SECRET = randomBytes(32).toString('hex');
 setLocalIpcSecret(LOCAL_IPC_SECRET);
 let isAppQuitting = false;
@@ -57,7 +75,7 @@ let activeSessionInfo = {
   consentTimestamp: null,
   allowedApplications: [],
   rules: {},
-  serverUrl: process.env.SERVER_URL || 'http://localhost:5000'
+  serverUrl: DEFAULT_SERVER_URL
 };
 
 // Function purpose: Stops Python monitoring and clears its process state during shutdown.
@@ -171,7 +189,7 @@ async function createWindow() {
     console.error('[Electron] did-fail-load:', errorCode, errorDescription, validatedURL);
   });
 
-  const targetUrl = path.join(__dirname, '../renderer/login.html');
+  const targetUrl = path.join(RENDERER_DIR, 'login.html');
   console.log('[Electron] Loading file:', targetUrl);
   await mainWindow.loadFile(targetUrl);
 }
@@ -204,17 +222,42 @@ let lastPythonStderr = '';
 function spawnPythonProcess(mode, isSelfCheck = false) {
   cleanUpPythonProcess();
 
-  const pythonScript = path.join(__dirname, '..', 'ai-module', 'main.py');
-  let pythonExe;
+  const { screenshotDir, audioDir } = getEvidenceDirs();
   try {
-    if (!fs.existsSync(pythonScript)) throw new Error(`AI entry point missing: ${pythonScript}`);
-    pythonExe = getPythonExecutable();
-  } catch (err) {
-    lastPythonStderr = err.message;
-    return null;
+    fs.mkdirSync(screenshotDir, { recursive: true });
+    fs.mkdirSync(audioDir, { recursive: true });
+  } catch (e) {}
+  setAllowedEvidenceRoots({ screenshotRoot: screenshotDir, audioRoot: audioDir });
+
+  let spawnExe;
+  let spawnArgs;
+  let spawnCwd;
+
+  if (app.isPackaged) {
+    const bundledDir = path.join(process.resourcesPath, 'ai-engine');
+    const bundledExe = path.join(bundledDir, 'integrityflow-ai.exe');
+    if (!fs.existsSync(bundledExe)) {
+      lastPythonStderr = 'Bundled AI engine (integrityflow-ai.exe) is missing. If Windows Security quarantined it, please allow IntegrityFlow or reinstall the application.';
+      return null;
+    }
+    spawnExe = bundledExe;
+    spawnArgs = [];
+    spawnCwd = bundledDir;
+  } else {
+    const pythonScript = path.join(__dirname, '..', 'ai-module', 'main.py');
+    try {
+      if (!fs.existsSync(pythonScript)) throw new Error(`AI entry point missing: ${pythonScript}`);
+      spawnExe = getPythonExecutable();
+    } catch (err) {
+      lastPythonStderr = err.message;
+      return null;
+    }
+    spawnArgs = [pythonScript];
+    spawnCwd = path.dirname(pythonScript);
   }
+
   const instanceId = randomUUID();
-  console.log(`[Electron] Spawning Python process in ${mode} mode (isSelfCheck=${isSelfCheck}): ${pythonExe} ${pythonScript}`);
+  console.log(`[Electron] Spawning AI engine in ${mode} mode (isSelfCheck=${isSelfCheck}, packaged=${app.isPackaged}): ${spawnExe}`);
 
   lastPythonStderr = '';
 
@@ -229,6 +272,8 @@ function spawnPythonProcess(mode, isSelfCheck = false) {
     INTEGRITYFLOW_IPC_SECRET: LOCAL_IPC_SECRET,
     ELECTRON_RECEIVER_PORT: String(receiverPort),
     AI_SPOOL_DIR: path.join(app.getPath('userData'), 'python-alerts'),
+    AI_SCREENSHOT_DIR: screenshotDir,
+    AI_AUDIO_DIR: audioDir,
     EXAM_SESSION_ID: activeSessionInfo.sessionId,
     EXAM_TYPE: activeSessionInfo.examType || 'online',
     APP_MODE: mode,
@@ -241,9 +286,9 @@ function spawnPythonProcess(mode, isSelfCheck = false) {
 
   let proc;
   try {
-    proc = spawn(pythonExe, [pythonScript], {
+    proc = spawn(spawnExe, spawnArgs, {
       env: pythonEnv,
-      cwd: path.dirname(pythonScript),
+      cwd: spawnCwd,
       windowsHide: true
     });
     proc.instanceId = instanceId;
@@ -251,13 +296,15 @@ function spawnPythonProcess(mode, isSelfCheck = false) {
     proc.exitCode = null;
   } catch (err) {
     lastPythonStderr = err.message;
-    console.error(`[Electron] Failed to spawn ${pythonExe}:`, err);
+    console.error(`[Electron] Failed to spawn ${spawnExe}:`, err);
     return null;
   }
 
   proc.on('error', /* Function purpose: Handles the error event and updates the associated screen or process state. */ (err) => {
     proc.hasExited = true;
-    lastPythonStderr = `${err.message}. Interpreter: ${pythonExe}. Check PYTHON_PATH and the local virtual environment.`;
+    lastPythonStderr = app.isPackaged
+      ? `Could not launch IntegrityFlow AI engine (${err.code || err.message}). Please check Windows Security/antivirus and try reinstalling.`
+      : `${err.message}. Interpreter: ${spawnExe}. Check PYTHON_PATH and the local virtual environment.`;
     console.error(`[Electron] Python spawn process error:`, err);
   });
 
@@ -477,7 +524,7 @@ ipcMain.on('test-violation', /* Function purpose: Forwards authorized renderer a
   if (mainWindow && !mainWindow.isDestroyed()) {
     try {
       const image = await mainWindow.webContents.capturePage();
-      const screenshotsDir = path.join(__dirname, '..', 'ai-module', 'screenshots');
+      const screenshotsDir = getEvidenceDirs().screenshotDir;
       if (!fs.existsSync(screenshotsDir)) fs.mkdirSync(screenshotsDir, { recursive: true });
       const screenshotFile = path.join(screenshotsDir, `shot_${safePayload.sessionId || 'session'}_${Date.now()}.jpg`);
       fs.writeFileSync(screenshotFile, image.toJPEG(80));
@@ -709,11 +756,11 @@ ipcMain.handle('login', /* Function purpose: Stores validated candidate entry da
 
     // 1. Show splash/loading screen immediately while Python spawns and health-checks
     if (mainWindow) {
-      await mainWindow.loadFile(path.join(__dirname, '../renderer/splash.html'));
+      await mainWindow.loadFile(path.join(RENDERER_DIR, 'splash.html'));
     }
 
     // 2. Spawn python in configured mode (exam/dev) for self-check
-    const targetMode = (process.env.APP_MODE || '').trim().toLowerCase() === 'dev' ? 'dev' : 'exam';
+    const targetMode = isDevMode() ? 'dev' : 'exam';
     pythonProcess = spawnPythonProcess(targetMode, true);
 
     const isPythonReady = await waitForPythonReady(pythonProcess);
@@ -722,24 +769,26 @@ ipcMain.handle('login', /* Function purpose: Stores validated candidate entry da
       const startupError = (pythonProcess?.hasExited ? lastPythonStderr : getLastPythonHealthError()) || lastPythonStderr;
       cleanUpPythonProcess();
       const errorDetail = startupError
-        ? `The AI module failed to start.\n\nDiagnostics / Error:\n${startupError}`
+        ? `IntegrityFlow could not start the monitoring engine.\n\nDetails:\n${startupError}`
+        : app.isPackaged
+        ? 'IntegrityFlow could not start the local monitoring engine.\n\nPlease close any other camera apps, allow IntegrityFlow in Windows Security if prompted, and try again.'
         : 'The AI module failed to start.\n\nPlease verify that Python is in your system PATH and all dependencies are installed.';
-      dialog.showErrorBox('Initialization Error', errorDetail);
+      dialog.showErrorBox('Startup Error', errorDetail);
       if (mainWindow) {
-        await mainWindow.loadFile(path.join(__dirname, '../renderer/login.html'));
+        await mainWindow.loadFile(path.join(RENDERER_DIR, 'login.html'));
       }
       return { success: false, error: 'AI module failed to start' };
     }
 
     // 3. Python is ready -> proceed to consent screen
     if (mainWindow) {
-      await mainWindow.loadFile(path.join(__dirname, '../renderer/consent.html'));
+      await mainWindow.loadFile(path.join(RENDERER_DIR, 'consent.html'));
     }
     isLoggingIn = false;
     return { success: true };
   } catch (err) {
     cleanUpPythonProcess();
-    if (mainWindow && !mainWindow.isDestroyed()) await mainWindow.loadFile(path.join(__dirname, '../renderer/login.html'));
+    if (mainWindow && !mainWindow.isDestroyed()) await mainWindow.loadFile(path.join(RENDERER_DIR, 'login.html'));
     return { success: false, error: err.message };
   } finally { isLoggingIn = false; }
 });
@@ -753,7 +802,7 @@ ipcMain.handle('proceed-to-identity', /* Function purpose: Requires explicit con
     activeSessionInfo.consentTimestamp = consentData.consentTimestamp || new Date();
   }
   if (mainWindow) {
-    await mainWindow.loadFile(path.join(__dirname, '../renderer/identity.html'));
+    await mainWindow.loadFile(path.join(RENDERER_DIR, 'identity.html'));
   }
   return { success: true };
 });
@@ -772,7 +821,7 @@ ipcMain.handle('proceed-to-self-check', /* Function purpose: Stores identity inf
     if (identityData.examId) activeSessionInfo.examId = identityData.examId;
   }
   if (mainWindow) {
-    await mainWindow.loadFile(path.join(__dirname, '../renderer/selfCheck.html'));
+    await mainWindow.loadFile(path.join(RENDERER_DIR, 'selfCheck.html'));
   }
   return { success: true };
 });
@@ -869,7 +918,7 @@ ipcMain.handle('start-exam-mode', /* Function purpose: Starts exam monitoring an
     }, 20000);
 
     // Small delay to ensure port is freed
-    const targetMode = (process.env.APP_MODE || '').trim().toLowerCase() === 'dev' ? 'dev' : 'exam';
+    const targetMode = isDevMode() ? 'dev' : 'exam';
     pythonProcess = spawnPythonProcess(targetMode, false);
     const isReady = await waitForPythonReady(pythonProcess);
 
@@ -883,7 +932,7 @@ ipcMain.handle('start-exam-mode', /* Function purpose: Starts exam monitoring an
           });
           if (!response.ok) throw new Error((await response.json()).error || 'Side camera connection must be restored');
         }
-        await mainWindow.loadFile(path.join(__dirname, '../renderer/examScreen.html'));
+        await mainWindow.loadFile(path.join(RENDERER_DIR, 'examScreen.html'));
         // Officially activate live proctoring & violation capture now that examScreen is active
         pythonCrashRestarts = 0;
         setExamActive(true);

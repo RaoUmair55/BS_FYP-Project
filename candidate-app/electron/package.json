@@ -2,19 +2,70 @@
   "name": "candidate-app-electron",
   "productName": "IntegrityFlow",
   "version": "1.0.0",
+  "author": "Rao Umair",
   "description": "IntegrityFlow Candidate Exam Application",
   "main": "main.js",
   "build": {
     "appId": "com.integrityflow.candidate",
     "productName": "IntegrityFlow",
+    "directories": {
+      "output": "../dist-release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "ipc/**/*",
+      "assets/**/*",
+      "package.json",
+      "!checks/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../renderer",
+        "to": "renderer",
+        "filter": [
+          "**/*",
+          "!*.map"
+        ]
+      },
+      {
+        "from": "../ai-module/dist/integrityflow-ai",
+        "to": "ai-engine",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "../.env",
+        "to": ".env"
+      }
+    ],
     "win": {
-      "icon": "assets/icon.ico"
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "IntegrityFlow",
+      "artifactName": "IntegrityFlow-Setup-${version}.exe"
     }
   },
   "scripts": {
     "prestart": "npm run build:renderer",
     "start": "electron .",
     "build:renderer": "esbuild ../renderer/examScreen.js ../renderer/login.js ../renderer/identity.js --bundle --minify --outdir=../renderer/dist",
+    "dist:win": "npm run build:renderer && electron-builder --win",
     "check:reliability": "node checks/check_reliability.js",
     "check:consent": "node checks/check_consent.js",
     "check:security": "node checks/check_window_security.js"
@@ -23,13 +74,14 @@
     "axios": "^1.19.0",
     "better-sqlite3": "^13.0.3",
     "dotenv": "^17.4.2",
-    "electron": "^29.0.0",
     "express": "^5.2.1",
     "form-data": "^4.0.6",
     "mammoth": "^1.12.0",
     "pdfjs-dist": "^6.2.108"
   },
   "devDependencies": {
+    "electron": "^29.0.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.1"
   }
 }

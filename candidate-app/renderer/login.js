@@ -47,9 +47,12 @@ async function handleLogin() {
     let examType = 'online';
     let rules = {};
     let requireSecondaryCamera = false;
-    // Confirm the exam before starting local monitoring.
-    {
-      const checkRes = await fetch(`${serverUrl}/exams/code/${encodeURIComponent(examId)}`, { signal: AbortSignal.timeout(15000) });
+    // Confirm the exam before starting local monitoring (45s budget handles cloud cold-starts cleanly).
+    const wakeNoticeTimer = setTimeout(() => {
+      if (isSubmitting) btn.textContent = 'Waking exam server, please wait...';
+    }, 5000);
+    try {
+      const checkRes = await fetch(`${serverUrl}/exams/code/${encodeURIComponent(examId)}`, { signal: AbortSignal.timeout(45000) });
       if (checkRes.ok) {
         const examData = await checkRes.json();
         if (examData.status && examData.status.toLowerCase() !== 'active') {
@@ -66,15 +69,17 @@ async function handleLogin() {
       } else {
         const errJson = await checkRes.json().catch(/* Function purpose: Handles a rejected asynchronous operation and reports or recovers from its failure. */ () => ({}));
         if (checkRes.status === 403 || errJson.lobbyClosed) {
-          throw new Error(errJson.error || `🚫 Lobby Closed: The question paper has already been released by the examiner. Late entry is not permitted.`);
+          throw new Error(errJson.error || `Lobby Closed: The question paper has already been released by the examiner. Late entry is not permitted.`);
         } else if (checkRes.status === 404) {
-          throw new Error(`Exam code "${examId}" not found. Please verify the code with your instructor.`);
+          throw new Error(`Exam code "${examId}" was not found. Please check the code with your examiner.`);
         } else if (errJson.error) {
           throw new Error(errJson.error);
         } else {
-          throw new Error(`Could not verify exam code (${checkRes.status}). Please try again.`);
+          throw new Error(`Could not verify exam code (HTTP ${checkRes.status}). Please try again.`);
         }
       }
+    } finally {
+      clearTimeout(wakeNoticeTimer);
     }
 
     const entryData = { examId, allowedApplications, examType, rules, requireSecondaryCamera };
@@ -84,12 +89,14 @@ async function handleLogin() {
     // Tell Electron main process to initialize exam entry
     const result = await window.api.login(entryData);
     if (result && !result.success) {
-      throw new Error(result.error || 'Internal app initialization error');
+      throw new Error(result.error || 'Could not initialize the exam environment. Please restart IntegrityFlow and try again.');
     }
   } catch (error) {
     isSubmitting = false;
-    errorMsg.textContent = error.name === 'TimeoutError' || error.name === 'AbortError'
-      ? 'The exam server did not respond. Check your network and SERVER_URL, then retry.' : error.message;
+    const isNetworkErr = error.name === 'TimeoutError' || error.name === 'AbortError' || /failed to fetch|networkerror|load failed/i.test(error.message || '');
+    errorMsg.textContent = isNetworkErr
+      ? 'Could not reach the exam server. Please check your internet connection and click Enter Exam again.'
+      : (error.message || 'An unexpected error occurred. Please try again.');
     btn.disabled = false;
     btn.textContent = 'Enter Exam ➔';
   }

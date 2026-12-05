@@ -94,7 +94,8 @@ class AIMonitor:
         self.occlusion_detector = CameraOcclusionDetector(dark_threshold=22.0, min_variance_threshold=6.0, sustained_seconds=1.2)
         self.last_occlusion_violation_at = 0
 
-        base_dir = os.path.dirname(os.path.abspath(__file__))
+        _sys = __import__('sys')
+        base_dir = _sys._MEIPASS if (getattr(_sys, 'frozen', False) and hasattr(_sys, '_MEIPASS')) else os.path.dirname(os.path.abspath(__file__))
         
         try:
             # Load configuration

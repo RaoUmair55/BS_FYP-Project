@@ -15,7 +15,9 @@ const fs = require('fs');
 const { randomUUID, createHash } = require('node:crypto');
 const violationBuffer = require('./violationBuffer');
 
-dotenv.config({ path: path.join(__dirname, '..', '..', '.env') });
+const packagedEnvPath = process.resourcesPath ? path.join(process.resourcesPath, '.env') : '';
+const devEnvPath = path.join(__dirname, '..', '..', '.env');
+dotenv.config({ path: (packagedEnvPath && fs.existsSync(packagedEnvPath)) ? packagedEnvPath : devEnvPath });
 
 let pythonPort = null;
 let lastHealthError = '';
@@ -29,7 +31,8 @@ function getPythonUrl() {
   if (!Number.isInteger(pythonPort) || pythonPort < 1 || pythonPort > 65535) throw new Error('AI module is not ready. Retry the system check.');
   return `http://127.0.0.1:${pythonPort}`;
 }
-const SERVER_URL = process.env.SERVER_URL || 'http://localhost:5000';
+const isPackagedRuntime = Boolean(process.resourcesPath && fs.existsSync(path.join(process.resourcesPath, 'ai-engine')));
+const SERVER_URL = process.env.SERVER_URL || (isPackagedRuntime ? 'https://bs-fyp-project.onrender.com' : 'http://localhost:5000');
 
 let retryIntervalTimer = null;
 let wasOffline = false;

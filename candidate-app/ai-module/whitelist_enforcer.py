@@ -11,8 +11,14 @@ import threading
 import time
 import json
 import os
+import sys
 from datetime import datetime, timezone
 from services.capture import capture_screenshot
+
+def _resource_base_dir():
+    if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'):
+        return sys._MEIPASS
+    return os.path.dirname(os.path.abspath(__file__))
 
 class WhitelistEnforcer:
     """
@@ -216,7 +222,7 @@ class WhitelistEnforcer:
             while curr.parent() is not None and curr.parent().name().lower() not in self.SAFETY_LIST:
                 curr = curr.parent()
                 self.protected_pids.add(curr.pid)
-                if curr.name().lower() in ("electron.exe", "candidate-app-electron.exe"):
+                if curr.name().lower() in ("electron.exe", "candidate-app-electron.exe", "integrityflow.exe"):
                     self.electron_root_pid = curr.pid
 
             # Protect all descendants of the root at startup
@@ -341,7 +347,7 @@ class WhitelistEnforcer:
 
     # Function purpose: Loads the process whitelist used by application enforcement.
     def load_whitelist(self):
-        config_path = os.path.join(os.path.dirname(__file__), 'config', 'whitelist.json')
+        config_path = os.path.join(_resource_base_dir(), 'config', 'whitelist.json')
         try:
             with open(config_path, 'r') as f:
                 data = json.load(f)
@@ -547,7 +553,7 @@ class WhitelistEnforcer:
         One-off check to list currently running non-whitelisted apps.
         Uses active mode (exam_whitelist vs dev_whitelist) and enforces EXAM_BLOCKED in exam mode.
         """
-        config_path = os.path.join(os.path.dirname(__file__), 'config', 'whitelist.json')
+        config_path = os.path.join(_resource_base_dir(), 'config', 'whitelist.json')
         mode_whitelist = set()
         try:
             with open(config_path, 'r') as f:
