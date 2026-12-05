@@ -100,7 +100,7 @@ npm run dev
 ```bash
 cd candidate-app/electron
 npm install
-# To rebuild the renderer if you make UI changes: npm run build:renderer
+
 npm start
 ```
 
