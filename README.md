@@ -76,7 +76,6 @@ IntegrityFlow is composed of three main components:
   - **Pre-Existing Document Upload Guard**: Validates file creation and modification timestamps (`mtime`) on student uploads, blocking submissions of pre-existing solutions created prior to the exam start time.
 
 ---
-
 ## Setup & Running
 
 > **Note:** For the full pipeline to work, start the Server and Dashboard before starting the Candidate App.
