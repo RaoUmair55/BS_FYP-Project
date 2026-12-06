@@ -104,7 +104,16 @@ export default function SideCameraAlerts({
     };
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+            height: '100%',
+            maxHeight: '100%',
+            minHeight: 0,
+            overflowY: 'auto',
+            paddingRight: '4px'
+        }}>
             {/* Paired Side-Camera Status Strip */}
             <div style={{
                 background: 'var(--glass-card-bg)',

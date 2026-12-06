@@ -216,9 +216,10 @@ async function main() {
     assert.equal(criteria([detection('person', { originX: 120, originY: 120, width: 80, height: 120 }), workstation]).person, false, 'Small sliver/arm must fail');
     assert.equal(orientationDistance({ alpha: 359, beta: 0, gamma: 0 }, { alpha: 1, beta: 0, gamma: 0 }), 2);
     assert.equal(tiltDistance({ alpha: 0, beta: 10, gamma: 5 }, { alpha: 180, beta: 12, gamma: 5 }), 2);
-    // Part 2 desk-frame AI rules (and stricter 0.52 confidence guard so setup's 0.38 never causes false exam alerts):
+    // Part 2 desk-frame AI rules (0.32 for desk-angled cell phones, 0.45 for books/extra displays):
     assert.deepEqual(analyzeDeskFrame([person, workstation], 640, 480), { personCount: 1, secondPerson: false, personAbsent: false, workstationVisible: true, unauthorizedObject: null });
-    assert.equal(analyzeDeskFrame([person, workstation, detection('cell phone', { originX: 220, originY: 300, width: 60, height: 40 }, 0.42)], 640, 480).unauthorizedObject, null);
+    assert.equal(analyzeDeskFrame([person, workstation, detection('cell phone', { originX: 220, originY: 300, width: 60, height: 40 }, 0.24)], 640, 480).unauthorizedObject, null);
+    assert.equal(analyzeDeskFrame([person, workstation, detection('cell phone', { originX: 220, originY: 300, width: 60, height: 40 }, 0.42)], 640, 480).unauthorizedObject.type, 'cell_phone');
     assert.equal(analyzeDeskFrame([person, workstation, detection('cell phone', { originX: 220, originY: 300, width: 60, height: 40 }, 0.72)], 640, 480).unauthorizedObject.type, 'cell_phone');
     assert.equal(analyzeDeskFrame([person, workstation, detection('book', { originX: 250, originY: 320, width: 90, height: 60 }, 0.7)], 640, 480).unauthorizedObject.type, 'unauthorized_object');
     assert.equal(analyzeDeskFrame([person, workstation, detection('laptop', { originX: 300, originY: 200, width: 140, height: 90 }, 0.8)], 640, 480).unauthorizedObject.type, 'unauthorized_object');

@@ -36,23 +36,23 @@ export function placementCriteria(detections, width, height, luminance, orientat
  * Uses stricter confidence (minConfidence=0.52) for violation objects so setup can
  * remain forgiving without causing false exam alerts.
  */
-export function analyzeDeskFrame(detections, width, height, minConfidence = 0.52) {
+export function analyzeDeskFrame(detections, width, height, minConfidence = 0.45, phoneConfidence = 0.32) {
     const list = Array.isArray(detections) ? detections : [];
     const foregroundPersons = list.filter(d => {
         if (detectionCategory(d) !== 'person') return false;
-        if (d?.categories?.[0]?.score !== undefined && detectionScore(d) < 0.45) return false;
+        if (d?.categories?.[0]?.score !== undefined && detectionScore(d) < 0.42) return false;
         const b = d.boundingBox;
         if (!b || !width || !height) return true;
         return b.width >= width * 0.08 && b.height >= height * 0.18;
     });
 
-    const byLabel = label => list.filter(d =>
+    const byLabel = (label, threshold = minConfidence) => list.filter(d =>
         detectionCategory(d) === label &&
-        (d?.categories?.[0]?.score === undefined || detectionScore(d) >= minConfidence)
+        (d?.categories?.[0]?.score === undefined || detectionScore(d) >= threshold)
     );
 
     const laptops = byLabel('laptop');
-    const phones = byLabel('cell phone');
+    const phones = byLabel('cell phone', phoneConfidence);
     const books = byLabel('book');
     const extraDisplays = byLabel('tv');
     const workstationVisible = list.some(d => SETUP_WORKSTATION_LABELS.includes(detectionCategory(d)));
