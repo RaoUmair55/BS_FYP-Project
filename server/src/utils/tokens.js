@@ -64,7 +64,7 @@ function generateRefreshToken() {
 function verifyAccessToken(token) {
     const secret = process.env.JWT_SECRET;
     if (!secret) throw new Error('JWT_SECRET is required');
-    const decoded = jwt.verify(token, secret);
+    const decoded = jwt.verify(token, secret, { algorithms: ['HS256'] });
     if (decoded.scope && decoded.scope !== 'teacher_access') {
         const err = new Error('Invalid token scope');
         err.name = 'JsonWebTokenError';
@@ -81,7 +81,7 @@ function verifyAccessToken(token) {
 function verifyMediaToken(token) {
     const secret = process.env.JWT_SECRET;
     if (!secret) throw new Error('JWT_SECRET is required');
-    const decoded = jwt.verify(token, secret);
+    const decoded = jwt.verify(token, secret, { algorithms: ['HS256'] });
     if (decoded.scope !== 'media_read') {
         const err = new Error('Media-scoped token required');
         err.name = 'JsonWebTokenError';
