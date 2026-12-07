@@ -952,6 +952,11 @@ function updateWordCount() {
   const text = answerText.value.trim();
   const words = text ? text.split(/\s+/).length : 0;
   wordCountEl.textContent = `Word count: ${words} words`;
+  const charCountEl = document.getElementById('charCount');
+  if (charCountEl) {
+    const chars = answerText.value.length;
+    charCountEl.textContent = `${chars} character${chars === 1 ? '' : 's'}`;
+  }
   return words;
 }
 
@@ -1212,8 +1217,10 @@ window.addEventListener('DOMContentLoaded', /* Function purpose: Handles the DOM
   if (tabFileBtn) tabFileBtn.addEventListener('click', () => switchAnswerTab('file'));
   if (tabBoardBtn) tabBoardBtn.addEventListener('click', () => switchAnswerTab('board'));
 
-  // Initialize Diagram Whiteboard
+  // Initialize Diagram Whiteboard, Resizable Split Pane, and Editor Comfort Bar
   whiteboardApi = setupDiagramWhiteboard();
+  setupSplitResizer();
+  setupEditorComfortBar();
 
   // Auto-save on typing
   const answerText = document.getElementById('answerText');
@@ -1964,4 +1971,75 @@ function setupDiagramWhiteboard() {
   });
 
   return { resizeAndRedraw, exportPngBlob };
+}
+
+// Function purpose: Enables smooth horizontal dragging of the split divider between Question Paper and Answer Workspace.
+function setupSplitResizer() {
+  const resizer = document.getElementById('splitResizer');
+  const container = document.querySelector('.split-container');
+  const leftPanel = document.querySelector('.left-panel');
+  if (!resizer || !container || !leftPanel) return;
+
+  let dragging = false;
+
+  const setRatio = (pct) => {
+    const clamped = Math.max(28, Math.min(72, pct));
+    leftPanel.style.flex = `0 0 ${clamped}%`;
+    if (whiteboardApi) {
+      requestAnimationFrame(() => whiteboardApi.resizeAndRedraw());
+    }
+  };
+
+  resizer.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    resizer.classList.add('dragging');
+    resizer.setPointerCapture?.(e.pointerId);
+    document.body.style.cursor = 'col-resize';
+  });
+
+  resizer.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const rect = container.getBoundingClientRect();
+    if (!rect.width) return;
+    const pct = ((e.clientX - rect.left) / rect.width) * 100;
+    setRatio(pct);
+  });
+
+  const stopDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    resizer.classList.remove('dragging');
+    document.body.style.cursor = '';
+  };
+
+  resizer.addEventListener('pointerup', stopDrag);
+  resizer.addEventListener('pointercancel', stopDrag);
+  resizer.addEventListener('dblclick', () => setRatio(50));
+}
+
+// Function purpose: Wires A-/A+ font size and monospace toggle controls for comfortable exam writing.
+function setupEditorComfortBar() {
+  const textarea = document.getElementById('answerText');
+  const btnDec = document.getElementById('editorFontDec');
+  const btnInc = document.getElementById('editorFontInc');
+  const label = document.getElementById('editorFontSizeLabel');
+  const btnMono = document.getElementById('editorMonoToggle');
+  if (!textarea) return;
+
+  let fontSize = 15;
+  const applySize = (size) => {
+    fontSize = Math.max(12, Math.min(22, size));
+    textarea.style.fontSize = `${fontSize}px`;
+    if (label) label.textContent = `${fontSize}px`;
+  };
+
+  if (btnDec) btnDec.addEventListener('click', () => applySize(fontSize - 1));
+  if (btnInc) btnInc.addEventListener('click', () => applySize(fontSize + 1));
+  if (btnMono) {
+    btnMono.addEventListener('click', () => {
+      const isMono = textarea.classList.toggle('editor-mono');
+      btnMono.classList.toggle('active', isMono);
+    });
+  }
+  applySize(fontSize);
 }

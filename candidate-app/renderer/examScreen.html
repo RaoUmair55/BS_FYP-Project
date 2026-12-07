@@ -915,6 +915,11 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
       <div id="watermarkOverlay" class="watermark-overlay" style="display: none;"></div>
     </div>
 
+    <!-- Draggable Split-Screen Divider -->
+    <div id="splitResizer" class="split-resizer" role="separator" aria-orientation="vertical" aria-label="Resize question paper and answer panels" title="Drag to resize panels (double-click to reset)">
+      <span class="split-resizer-grip"></span>
+    </div>
+
     <!-- Right Panel: Answer Area -->
     <div class="right-panel">
       <div class="tabs-header">
@@ -938,10 +943,19 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
         <!-- Tab 1: Typed Text -->
         <div id="tabTextContent" class="tab-content active">
           <div class="editor-wrapper">
+            <div class="editor-comfort-bar" role="toolbar" aria-label="Editor formatting options">
+              <div class="editor-comfort-group">
+                <button type="button" id="editorFontDec" class="editor-mini-btn" title="Decrease font size">A&minus;</button>
+                <span id="editorFontSizeLabel" class="editor-font-label">15px</span>
+                <button type="button" id="editorFontInc" class="editor-mini-btn" title="Increase font size">A+</button>
+                <button type="button" id="editorMonoToggle" class="editor-mini-btn" title="Toggle monospace font for code or equations">Monospace</button>
+              </div>
+              <span id="saveStatus" class="editor-save-pill">Auto-saved to local draft</span>
+            </div>
             <textarea id="answerText" placeholder="Type your exam answers here... Auto-saves automatically as you type."></textarea>
             <div class="editor-meta">
-              <span id="saveStatus">Auto-saved to local draft</span>
               <span id="wordCount">Word count: 0 words</span>
+              <span id="charCount">0 characters</span>
             </div>
           </div>
         </div>
@@ -1014,6 +1028,11 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
             <span id="errorAlertMsg">Submission failed.</span>
             <button id="retryBtn" class="btn-retry">Retry</button>
           </div>
+          <button id="floatingChatBtn" class="floating-chat-btn footer-chat-btn" type="button" title="Ask Examiner / Report Question Paper Concern">
+            <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Ask Examiner</span>
+            <span id="chatUnreadBadge" class="chat-unread-badge" style="display: none;">0</span>
+          </button>
           <div style="flex:1;"></div>
           <button id="submitExamBtn" class="btn-submit">
             <span>Submit Exam</span>
@@ -1092,13 +1111,7 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
       </div>
     </div>
   </div>
-  <!-- Floating Student Concern / In-Exam Chat Widget -->
-  <button id="floatingChatBtn" class="floating-chat-btn" title="Ask Examiner / Report Question Paper Concern">
-    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-    <span>Ask Examiner</span>
-    <span id="chatUnreadBadge" class="chat-unread-badge" style="display: none;">0</span>
-  </button>
-
+  <!-- In-Exam Chat Drawer (Docked bottom-right above footer Ask Examiner button) -->
   <div id="studentChatDrawer" class="student-chat-drawer" style="display: none;">
     <div class="chat-drawer-header">
       <div style="display: flex; align-items: center; gap: 10px;">
