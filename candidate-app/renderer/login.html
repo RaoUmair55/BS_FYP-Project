@@ -107,23 +107,44 @@ Connection: Electron loads this screen at entry; shared styles come from styles/
 </head>
 
 <body class="candidate-login">
-  <div class="container">
-    <img src="assets/logo.svg" alt="IntegrityFlow"
-      style="width: 54px; height: 54px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(26, 115, 232, 0.25);">
-    <h1>IntegrityFlow</h1>
-    <p class="subtitle">Secure Exam Environment</p>
+  <nav class="onboarding-stepper" aria-label="Onboarding progress">
+    <div class="step-pill active"><span class="step-num">1</span><span>Exam Code</span></div>
+    <span class="step-connector"></span>
+    <div class="step-pill"><span class="step-num">2</span><span>Consent</span></div>
+    <span class="step-connector"></span>
+    <div class="step-pill"><span class="step-num">3</span><span>Identity</span></div>
+    <span class="step-connector"></span>
+    <div class="step-pill"><span class="step-num">4</span><span>System Check</span></div>
+  </nav>
+
+  <main class="container">
+    <div class="brand-lockup">
+      <img src="assets/logo.svg" alt="IntegrityFlow" style="width: 44px; height: 44px;">
+      <div>
+        <div class="brand-kicker">Candidate Workspace</div>
+        <h1>IntegrityFlow</h1>
+      </div>
+    </div>
+    <p class="subtitle" style="margin-bottom: 24px !important;">Enter your examination code to launch the verified exam environment.</p>
 
     <div class="form-group">
       <label for="examId">Exam Code</label>
       <input type="text" id="examId" placeholder="e.g. EXAM-101" autofocus required minlength="4" maxlength="32"
         pattern="(?=.*[A-Za-z0-9])[A-Za-z0-9\-]{4,32}" aria-describedby="errorMsg" />
-      <div style="font-size: 11.5px; color: #526b76; margin-top: 4px; text-align: left;">Enter the unique code provided
-        by your instructor.</div>
+      <div>Enter the unique code provided by your instructor.</div>
     </div>
 
-    <button id="loginBtn">Enter Exam ➔</button>
+    <button id="loginBtn">
+      <span>Enter Exam</span>
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </button>
     <div id="errorMsg" class="error" role="alert"></div>
-  </div>
+
+    <div class="card-footer-meta">
+      <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span>Encrypted session · Local privacy-first AI verification</span>
+    </div>
+  </main>
 
   <script src="dist/login.js"></script>
 </body>

@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', /* Function purpose: Handles the D
       console.error('[Identity] Error creating session:', err);
       showError(err.message || 'Failed to create exam session. Please verify backend connection.');
       btnSubmit.disabled = false;
-      btnSubmit.innerHTML = '<span>Continue to System Check</span> <span>➔</span>';
+      btnSubmit.innerHTML = '<span>Continue to System Check</span>';
     }
   }
 

@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', /* Function purpose: Handles the D
       errorBanner.textContent = err.message || 'Failed to record consent. Please try again.';
       errorBanner.style.display = 'block';
       btnContinue.disabled = false;
-      btnContinue.innerHTML = '<span>I Agree & Continue to Identification</span> <span>➔</span>';
+      btnContinue.innerHTML = '<span>I Agree &amp; Continue to Identification</span>';
     }
   });
 

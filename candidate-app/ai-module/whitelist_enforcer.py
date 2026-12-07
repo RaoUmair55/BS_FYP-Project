@@ -378,9 +378,9 @@ class WhitelistEnforcer:
             print(f"[WhitelistEnforcer] Dynamically whitelisted {len(self.allowed_apps)} teacher-permitted tools: {list(self.allowed_apps)}")
 
         if self.mode == "exam":
-            print(f"[WhitelistEnforcer] Running in {self.mode.upper()} mode — EXAM_BLOCKED enforced ({len(self.EXAM_BLOCKED)} processes), {len(self.whitelist)} processes whitelisted")
+            print(f"[WhitelistEnforcer] Running in {self.mode.upper()} mode - EXAM_BLOCKED enforced ({len(self.EXAM_BLOCKED)} processes), {len(self.whitelist)} processes whitelisted")
         else:
-            print(f"[WhitelistEnforcer] Running in {self.mode.upper()} mode — EXAM_BLOCKED not enforced, {len(self.whitelist)} processes whitelisted")
+            print(f"[WhitelistEnforcer] Running in {self.mode.upper()} mode - EXAM_BLOCKED not enforced, {len(self.whitelist)} processes whitelisted")
 
     # Function purpose: Starts this monitor’s background processing without blocking the caller.
     def start(self):

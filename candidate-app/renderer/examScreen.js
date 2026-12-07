@@ -50,7 +50,7 @@ function setWorkspaceLock(locked) {
   if (locked) {
     if (answerText) {
       answerText.disabled = true;
-      answerText.placeholder = "🔒 Waiting for examiner to release question paper... Answer workspace will unlock automatically.";
+      answerText.placeholder = "Waiting for examiner to release question paper... Answer workspace will unlock automatically.";
       answerText.style.background = "#f8fafc";
       answerText.style.cursor = "not-allowed";
     }
@@ -159,7 +159,7 @@ async function loadExamPaper() {
       if (loadingEl) loadingEl.style.display = 'none';
       if (paperViewer) paperViewer.style.display = 'none';
       if (paperStatusPill) {
-        paperStatusPill.textContent = '🔒 Waiting Lobby';
+        paperStatusPill.textContent = 'Waiting Lobby';
         paperStatusPill.style.background = '#e0f2fe';
         paperStatusPill.style.color = '#0369a1';
       }
@@ -652,7 +652,7 @@ function showExaminerTimeExtensionToast(addedMinutes) {
   }
   const safeMinutes = Math.max(0, Number(addedMinutes) || 0);
   toast.innerHTML = `
-    <div>🎉 <strong>TIME EXTENDED!</strong> Your examiner added <strong>+${safeMinutes} minutes</strong> to this exam.</div>
+    <div><strong>TIME EXTENDED:</strong> Your examiner added <strong>+${safeMinutes} minutes</strong> to this exam.</div>
     <button onclick="document.getElementById('timeExtensionToast').style.display='none'" 
             style="background:#10b981; color:#fff; border:none; padding:6px 12px; border-radius:4px; cursor:pointer; font-size:12px; font-weight:bold;">
       Got it
@@ -680,7 +680,7 @@ function showExaminerWarningToast(msg) {
     document.body.appendChild(toast);
   }
   toast.innerHTML = `
-    <div>⚠️ EXAMINER WARNING: ${escapeHtml(String(msg || ''))}</div>
+    <div>EXAMINER WARNING: ${escapeHtml(String(msg || ''))}</div>
     <button onclick="document.getElementById('examinerWarningToast').style.display='none'" 
             style="background:#f59e0b; color:#fff; border:none; padding:6px 12px; border-radius:4px; cursor:pointer; font-size:12px; font-weight:bold;">
       Acknowledge
@@ -1440,7 +1440,7 @@ window.addEventListener('DOMContentLoaded', /* Function purpose: Handles the DOM
       }
       if (submitExamBtn) {
         submitExamBtn.disabled = false;
-        submitExamBtn.innerHTML = `<span>Submit Exam</span><span>➔</span>`;
+        submitExamBtn.innerHTML = `<span>Submit Exam</span>`;
       }
       
       if (errorAlert) {
@@ -1621,7 +1621,7 @@ function renderStudentMessages() {
     let bubbleClass = isMine ? 'mine' : 'theirs';
     if (isBroadcast) bubbleClass = 'theirs broadcast';
 
-    let senderLabel = isMine ? 'You' : (isBroadcast ? '📢 EXAMINER ANNOUNCEMENT' : '👨‍🏫 Examiner');
+    let senderLabel = isMine ? 'You' : (isBroadcast ? 'EXAMINER ANNOUNCEMENT' : 'Examiner');
 
     return `
       <div class="chat-msg ${bubbleClass}">
@@ -1707,7 +1707,7 @@ function showExaminerChatToast(msg) {
   toast.innerHTML = `
     <div style="display: flex; align-items: center; justify-content: space-between;">
       <span style="font-weight: 700; color: ${isBroadcast ? '#fbbf24' : '#60a5fa'}; font-size: 12px;">
-        ${isBroadcast ? '📢 EXAM BROADCAST' : '💬 EXAMINER REPLY'}
+        ${isBroadcast ? 'EXAM BROADCAST' : 'EXAMINER REPLY'}
       </span>
       <span style="font-size: 11px; color: #94a3b8;">Click to open</span>
     </div>

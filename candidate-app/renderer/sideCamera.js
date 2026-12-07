@@ -54,10 +54,10 @@ window.IntegritySideCamera = (() => {
                 preview.src = data.frame; preview.hidden = false;
             });
             const tips = {
-                person: { pass: '✅ Head & upper body visible from side', fail: '❌ Adjust angle/distance: Keep your head & side profile in frame' },
-                workstation: { pass: '✅ Laptop & keyboard visible on desk', fail: '❌ Angle toward desk: Keep laptop, keyboard & hands visible' },
-                lighting: { pass: '✅ Good lighting on desk', fail: '❌ Too dark: Increase lighting around your desk' },
-                steady: { pass: '✅ Steady on books/stand in landscape', fail: '❌ Rest phone steadily on books/stand in landscape mode' }
+                person: { pass: '✓ Head & upper body visible from side', fail: '✕ Adjust angle/distance: Keep your head & side profile in frame' },
+                workstation: { pass: '✓ Laptop & keyboard visible on desk', fail: '✕ Angle toward desk: Keep laptop, keyboard & hands visible' },
+                lighting: { pass: '✓ Good lighting on desk', fail: '✕ Too dark: Increase lighting around your desk' },
+                steady: { pass: '✓ Steady on books/stand in landscape', fail: '✕ Rest phone steadily on books/stand in landscape mode' }
             };
             connection.on('placement-result', data => {
                 criteria.replaceChildren();

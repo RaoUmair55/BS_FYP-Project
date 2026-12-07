@@ -160,6 +160,45 @@ router.post('/', async (req, res) => {
                 }
                 examEndTime = exam.endTime;
             }
+        if (!process.env.SESSION_TOKEN_SECRET || process.env.SESSION_TOKEN_SECRET.length < 32) {
+            return res.status(503).json({ error: 'Candidate session authentication is not configured on the server' });
+        }
+
+        // Prevent duplicate sessions when a candidate closes the app during self-check and rejoins
+        const existingSession = await Session.findOne({
+            examId: exactCaseInsensitiveRegex(inputCode),
+            rollNumber: exactCaseInsensitiveRegex(trimmedRoll)
+        }).sort({ startTime: -1 });
+
+        if (existingSession) {
+            if (existingSession.status === 'completed') {
+                return res.status(409).json({
+                    error: `Roll number "${trimmedRoll}" has already submitted exam "${inputCode}".`
+                });
+            }
+            if (existingSession.status === 'terminated') {
+                return res.status(403).json({
+                    error: `Your session for exam "${inputCode}" was terminated by the examiner. Please contact your instructor.`
+                });
+            }
+
+            // Reuse existing active session (e.g. student closed app during self-check and rejoined)
+            existingSession.studentName = trimmedName;
+            existingSession.studentId = finalStudentId;
+            existingSession.requireSecondaryCamera = exam.requireSecondaryCamera === true;
+            existingSession.endTime = examEndTime;
+            existingSession.extraMinutes = examExtra;
+            existingSession.consentGiven = consentGiven === true || consentGiven === 'true';
+            existingSession.consentTimestamp = consentTimestamp ? new Date(consentTimestamp) : (consentGiven ? new Date() : existingSession.consentTimestamp);
+            existingSession.startTime = new Date();
+            const resumedSession = await existingSession.save();
+            const result = resumedSession.toObject();
+            result.sessionToken = signSessionToken(resumedSession._id);
+            result.requireSecondaryCamera = exam.requireSecondaryCamera === true;
+            result.resumed = true;
+            return res.status(200).json(result);
+        }
+
         const newSession = new Session({
             requireSecondaryCamera: exam.requireSecondaryCamera === true,
             studentId: finalStudentId,
@@ -172,9 +211,6 @@ router.post('/', async (req, res) => {
             consentGiven: consentGiven === true || consentGiven === 'true',
             consentTimestamp: consentTimestamp ? new Date(consentTimestamp) : (consentGiven ? new Date() : null)
         });
-        if (!process.env.SESSION_TOKEN_SECRET || process.env.SESSION_TOKEN_SECRET.length < 32) {
-            return res.status(503).json({ error: 'Candidate session authentication is not configured on the server' });
-        }
         const savedSession = await newSession.save();
         const result = savedSession.toObject();
         result.sessionToken = signSessionToken(savedSession._id);

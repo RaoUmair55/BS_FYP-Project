@@ -228,6 +228,40 @@ class CloudinaryStorageProvider extends StorageProvider {
     }
 
     /**
+     * List all existing resources under the integrityflow/ prefix using Cloudinary Admin API.
+     * Takes ~1-2 seconds even for thousands of assets (500 per API page).
+     * @returns {Promise<{ urls: Set<string>, publicIds: Set<string> }>}
+     */
+    async listAllResources() {
+        const urls = new Set();
+        const publicIds = new Set();
+
+        for (const resourceType of ['image', 'raw', 'video']) {
+            let nextCursor = undefined;
+            do {
+                const res = await cloudinary.api.resources({
+                    type: 'upload',
+                    resource_type: resourceType,
+                    prefix: 'integrityflow/',
+                    max_results: 500,
+                    ...(nextCursor ? { next_cursor: nextCursor } : {})
+                });
+                for (const item of (res.resources || [])) {
+                    if (item.secure_url) urls.add(item.secure_url);
+                    if (item.url) urls.add(item.url);
+                    if (item.public_id) {
+                        publicIds.add(item.public_id);
+                        publicIds.add(item.public_id.replace(/\.[^/.]+$/, ''));
+                    }
+                }
+                nextCursor = res.next_cursor;
+            } while (nextCursor);
+        }
+
+        return { urls, publicIds };
+    }
+
+    /**
      * Helper to extract public_id from Cloudinary URL or path
      * @private
      */

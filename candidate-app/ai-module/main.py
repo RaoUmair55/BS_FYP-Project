@@ -5,8 +5,13 @@
 # self-check and lab modes select different subsystems.
 # Connection: Runs server.py through Uvicorn, drains persisted alerts to Electron in
 # a background thread, and stops monitors on shutdown.
+import sys
 import warnings
 warnings.filterwarnings('ignore')
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+if hasattr(sys.stderr, 'reconfigure'):
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 import uvicorn
 import os
 import json
@@ -119,7 +124,7 @@ if __name__ == "__main__":
 
         if is_physical_lab:
             server.voice_monitor = None
-            print("[AI Module] 🏫 Physical Lab Exam Mode active. Webcam AIMonitor and VoiceMonitor are bypassed.")
+            print("[AI Module] Physical Lab Exam Mode active. Webcam AIMonitor and VoiceMonitor are bypassed.")
         else:
             # Audio/voice monitoring disabled for now (opt-in via VOICE_MONITORING_ENABLED=true)
             voice_enabled = os.environ.get('VOICE_MONITORING_ENABLED', 'false').strip().lower() == 'true'

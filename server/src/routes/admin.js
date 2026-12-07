@@ -617,33 +617,12 @@ router.post('/assets/purge-exam', async (req, res) => {
 });
 
 /**
- * Helper: checks whether a stored asset URL/path still exists.
- * Returns false ONLY when conclusively missing (HTTP 404 for remote URLs, or missing file on disk for local paths).
- * Network errors / timeouts / 5xx / 429 are treated as "exists" (safe) so valid links are never unlinked on transient failures.
+ * Helper: checks whether a stored local file path exists on disk.
  */
-async function checkAssetExists(filePath) {
+function localAssetExists(filePath) {
     if (!filePath || typeof filePath !== 'string') return false;
     const trimmed = filePath.trim();
     if (!trimmed) return false;
-
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 2500);
-        try {
-            const resp = await fetch(trimmed, { method: 'HEAD', signal: controller.signal });
-            if (resp.status === 404 || resp.status === 410) {
-                return false;
-            }
-            return true;
-        } catch {
-            // Network/timeout error: do not unlink
-            return true;
-        } finally {
-            clearTimeout(timer);
-        }
-    }
-
-    // Local file path check
     if (path.isAbsolute(trimmed)) {
         return fs.existsSync(trimmed);
     }
@@ -653,7 +632,8 @@ async function checkAssetExists(filePath) {
 
 /**
  * POST /admin/assets/sync-storage
- * Verifies all stored asset links against Cloudinary / local disk and unlinks dead (404) references from MongoDB.
+ * Fast storage sync: lists all existing Cloudinary resources via Admin API (~1-2s total even for 1000+ assets)
+ * and unlinks any dead/deleted Cloudinary or missing local file references from MongoDB.
  */
 router.post('/assets/sync-storage', async (req, res) => {
     try {
@@ -672,22 +652,40 @@ router.post('/assets/sync-storage', async (req, res) => {
             ...submissions.map(sub => ({ type: 'submission', id: sub._id, url: sub.filePath }))
         ];
 
-        const missing = { paper: [], verification: [], screenshot: [], submission: [] };
-        const CONCURRENCY = 30;
-        let idx = 0;
+        let cloudIndex = null;
+        if (typeof storageService.listAllResources === 'function') {
+            cloudIndex = await storageService.listAllResources();
+        }
 
-        async function worker() {
-            while (idx < tasks.length) {
-                const current = tasks[idx++];
-                const exists = await checkAssetExists(current.url);
-                if (!exists) {
+        const missing = { paper: [], verification: [], screenshot: [], submission: [] };
+
+        for (const current of tasks) {
+            const url = typeof current.url === 'string' ? current.url.trim() : '';
+            if (!url) {
+                missing[current.type].push(current.id);
+                continue;
+            }
+
+            if (url.startsWith('http://') || url.startsWith('https://')) {
+                if (cloudIndex && url.includes('res.cloudinary.com')) {
+                    const extractedId = typeof storageService._extractPublicId === 'function'
+                        ? storageService._extractPublicId(url)
+                        : null;
+                    const existsInCloud =
+                        cloudIndex.urls.has(url) ||
+                        (extractedId && cloudIndex.publicIds.has(extractedId)) ||
+                        (extractedId && cloudIndex.publicIds.has(decodeURIComponent(extractedId)));
+                    if (!existsInCloud) {
+                        missing[current.type].push(current.id);
+                    }
+                }
+                // Non-Cloudinary remote URLs or when Cloudinary index unavailable: keep safe (do not unlink)
+            } else {
+                if (!localAssetExists(url)) {
                     missing[current.type].push(current.id);
                 }
             }
         }
-
-        const workers = Array.from({ length: Math.min(CONCURRENCY, Math.max(1, tasks.length)) }, () => worker());
-        await Promise.all(workers);
 
         await Promise.all([
             missing.paper.length > 0

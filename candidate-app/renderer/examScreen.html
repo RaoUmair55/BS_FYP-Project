@@ -884,20 +884,25 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
     <!-- Left Panel: Question Paper Viewer -->
     <div class="left-panel">
       <div class="paper-header">
-        <span>📄 Question Paper</span>
-        <span id="paperStatusPill" class="badge" style="font-size:11px; background:#e0f2fe; color:#0369a1;">Waiting Lobby</span>
+        <span class="paper-header-title">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>Question Paper</span>
+        </span>
+        <span id="paperStatusPill" class="badge">Waiting Lobby</span>
       </div>
 
       <!-- Waiting Lobby (Shown before examiner unlocks paper) -->
       <div id="waitingLobby" class="waiting-lobby" style="display: none;">
-        <div class="lobby-icon-container">⏳</div>
+        <div class="lobby-icon-container">
+          <svg class="ui-icon" style="width:28px;height:28px;" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
         <div class="lobby-title">Exam Waiting Lobby</div>
         <div class="lobby-desc">
           Your identity and system checks are verified. 
           Please stand by &mdash; your examiner will release the question paper simultaneously for all students.
         </div>
         <div class="lobby-status-pill">
-          <span class="pulse-dot" style="background:#0284c7;"></span>
+          <span class="pulse-dot" style="background:#1F51D6;"></span>
           <span>Waiting for examiner to release question paper...</span>
         </div>
       </div>
@@ -913,8 +918,14 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
     <!-- Right Panel: Answer Area -->
     <div class="right-panel">
       <div class="tabs-header">
-        <button id="tabTextBtn" class="tab-btn active">✍️ Typed Answer</button>
-        <button id="tabFileBtn" class="tab-btn">📁 Attach Answer File</button>
+        <button id="tabTextBtn" class="tab-btn active">
+          <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+          <span>Typed Answer</span>
+        </button>
+        <button id="tabFileBtn" class="tab-btn">
+          <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          <span>Attach Answer File</span>
+        </button>
       </div>
 
       <!-- Main Answer Area (Active during exam) -->
@@ -933,7 +944,9 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
         <!-- Tab 2: File Upload -->
         <div id="tabFileContent" class="tab-content">
           <div class="file-upload-box" id="dropzone">
-            <div class="file-upload-icon">📤</div>
+            <div class="file-upload-icon">
+              <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            </div>
             <div class="file-upload-text">Click or drag your completed answer file here</div>
             <div class="file-upload-subtext">Accepted formats: .pdf, .docx, .doc, .txt, .py, .js, .cpp, .zip</div>
             <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.txt,.py,.js,.cpp,.zip" />
@@ -941,7 +954,7 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
 
           <div id="fileCard" class="file-card" style="display: none;">
             <div class="file-info">
-              <span>📄</span>
+              <svg class="ui-icon" style="color:#1F51D6;" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
               <div>
                 <div id="fileName" class="file-name">filename.pdf</div>
                 <div id="fileSize" class="file-size">0 KB</div>
@@ -960,7 +973,7 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
           <div style="flex:1;"></div>
           <button id="submitExamBtn" class="btn-submit">
             <span>Submit Exam</span>
-            <span>➔</span>
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           </button>
         </div>
       </div>
@@ -998,13 +1011,15 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
   <!-- Auto-Submit Overlay (Shown when countdown timer reaches 00:00) -->
   <div id="autoSubmitModal" class="modal-overlay">
     <div class="modal-card" style="text-align: center; max-width: 440px;">
-      <div style="font-size: 40px; margin-bottom: 12px;">⏱️</div>
-      <div class="modal-title" style="color: #b91c1c;">Exam Time Expired!</div>
+      <div style="width:48px;height:48px;border-radius:12px;background:rgba(197,40,40,0.09);color:#C52828;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;">
+        <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <div class="modal-title" style="color: #C52828;">Exam Time Expired</div>
       <div class="modal-desc" style="margin-bottom: 16px;">
         The allocated exam duration has concluded. Your workspace is being automatically packaged and submitted to the examiner.
       </div>
-      <div style="display: flex; align-items: center; justify-content: center; gap: 8px; color: #0284c7; font-weight: 600; font-size: 13px;">
-        <span class="pulse-dot" style="background:#0284c7;"></span>
+      <div style="display: flex; align-items: center; justify-content: center; gap: 8px; color: #1F51D6; font-weight: 600; font-size: 13px;">
+        <span class="pulse-dot" style="background:#1F51D6;"></span>
         <span>Auto-submitting your answers now...</span>
       </div>
     </div>
@@ -1013,37 +1028,41 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
   <!-- Camera Re-verification Modal (Shown when teacher flags camera) -->
   <div id="reverifyCameraModal" class="modal-overlay">
     <div class="modal-card" style="max-width: 480px; text-align: center;">
-      <div style="font-size: 36px; margin-bottom: 8px;">📷</div>
-      <div class="modal-title" style="color: #b45309;">Examiner Camera Verification Alert</div>
-      <div id="reverifyNoteText" class="modal-desc" style="color: #92400e; background: #fef3c7; border: 1px solid #fde68a; padding: 10px; border-radius: 6px; margin-bottom: 16px; font-size: 13.5px;">
+      <div style="width:48px;height:48px;border-radius:12px;background:rgba(180,83,9,0.09);color:#B45309;display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px;">
+        <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+      </div>
+      <div class="modal-title" style="color: #B45309;">Examiner Camera Verification Alert</div>
+      <div id="reverifyNoteText" class="modal-desc" style="color: #92400e; background: rgba(180,83,9,0.08); border: 1px solid rgba(180,83,9,0.24); padding: 10px 12px; border-radius: 8px; margin-bottom: 16px; font-size: 13px;">
         Your examiner flagged an issue with your identity / camera angle. Please adjust your camera and take a new verification photo.
       </div>
       
-      <div class="reverify-cam-wrapper" style="position: relative; width: 100%; max-width: 380px; height: 240px; margin: 0 auto 16px auto; border-radius: 8px; overflow: hidden; background: #23383f;">
+      <div class="reverify-cam-wrapper" style="position: relative; width: 100%; max-width: 380px; height: 240px; margin: 0 auto 16px auto; border-radius: 10px; overflow: hidden; background: #121317;">
         <video id="reverify-video" autoplay muted playsinline style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
       </div>
 
       <div class="modal-actions" style="justify-content: center; gap: 12px;">
-        <button id="btn-snap-reverification" class="btn-danger" style="background: #087d78; width: 100%;">
-          📸 Take Photo & Submit to Examiner
+        <button id="btn-snap-reverification" class="btn-danger" style="width: 100%; min-height: 42px;">
+          Take Photo &amp; Submit to Examiner
         </button>
       </div>
     </div>
   </div>
   <!-- Floating Student Concern / In-Exam Chat Widget -->
   <button id="floatingChatBtn" class="floating-chat-btn" title="Ask Examiner / Report Question Paper Concern">
-    <span>💬</span>
+    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
     <span>Ask Examiner</span>
     <span id="chatUnreadBadge" class="chat-unread-badge" style="display: none;">0</span>
   </button>
 
   <div id="studentChatDrawer" class="student-chat-drawer" style="display: none;">
     <div class="chat-drawer-header">
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <span style="font-size: 16px;">💬</span>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="width:32px;height:32px;border-radius:8px;background:rgba(31,81,214,0.08);color:#1F51D6;display:inline-flex;align-items:center;justify-content:center;">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </span>
         <div>
-          <div style="font-size: 13.5px; font-weight: 700; color: #23383f;">Exam Inquiries & Concerns</div>
-          <div style="font-size: 10.5px; color: #526b76;">Direct line to your exam invigilator</div>
+          <div style="font-size: 13.5px; font-weight: 700; color: #141518;">Exam Inquiries &amp; Concerns</div>
+          <div style="font-size: 11px; color: #5F636B;">Direct line to your exam invigilator</div>
         </div>
       </div>
       <button id="closeChatDrawerBtn" class="close-chat-btn" title="Close chat">✕</button>
@@ -1051,7 +1070,7 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
 
     <div id="studentChatMessages" class="chat-drawer-body">
       <div class="chat-welcome-box">
-        💡 Have a clarification or typo concern on the question paper? Send a message here &mdash; your examiner will reply directly or publish an announcement.
+        Have a clarification or typo concern on the question paper? Send a message here &mdash; your examiner will reply directly or publish an announcement.
       </div>
     </div>
 

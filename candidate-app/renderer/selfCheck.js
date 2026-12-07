@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', /* Function purpose: Handles the D
       const name = sessionInfo.studentName || sessionInfo.studentId || 'Candidate';
       const roll = sessionInfo.rollNumber ? ` (${sessionInfo.rollNumber})` : '';
       const exam = sessionInfo.examId ? ` • Exam: ${sessionInfo.examId}` : '';
-      const labBadge = isLab ? ' • 🏫 Physical Lab Mode' : '';
+      const labBadge = isLab ? ' · Physical Lab Mode' : '';
       badge.textContent = `Candidate: ${name}${roll}${exam}${labBadge}`;
       if (isLab) {
         badge.style.background = '#e0f2fe';
@@ -77,11 +77,11 @@ document.addEventListener('DOMContentLoaded', /* Function purpose: Handles the D
           const icon = el.querySelector('.status-icon');
           if (icon) {
             icon.className = 'status-icon status-pass';
-            icon.textContent = '✅';
+            icon.textContent = 'Bypassed';
           }
           const content = el.querySelector('.check-content');
           if (content) {
-            content.innerHTML = '<div style="background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 8px; padding: 12px; font-size: 13px; color: #0369a1; line-height: 1.4;">🏫 <strong>Bypassed for Physical Lab Exam:</strong> Hardware cameras and microphones are not required. A human invigilator is present in the lab.</div>';
+            content.innerHTML = '<div style="background: rgba(31, 81, 214, 0.06); border: 1px solid rgba(31, 81, 214, 0.22); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #1F51D6; line-height: 1.5;"><strong>Bypassed for On-Campus Lab Exam:</strong> Hardware cameras and microphones are not required. A human invigilator is present in the lab.</div>';
           }
         }
       });
@@ -158,16 +158,16 @@ function setStatus(id, status, errorMsg = '') {
   icon.classList.remove('status-pending', 'status-pass', 'status-fail');
   if (status === 'pass') {
     icon.classList.add('status-pass');
-    icon.textContent = '✅';
+    icon.textContent = 'Passed';
     errorText.style.display = 'none';
   } else if (status === 'fail') {
     icon.classList.add('status-fail');
-    icon.textContent = '❌';
+    icon.textContent = 'Action Required';
     errorText.textContent = errorMsg;
     errorText.style.display = 'block';
   } else {
     icon.classList.add('status-pending');
-    icon.textContent = '⏳';
+    icon.textContent = 'Pending';
     errorText.style.display = 'none';
   }
 }
@@ -240,8 +240,8 @@ function startFaceAlignmentTracking(video) {
         guideEllipse.setAttribute('stroke-dasharray', '8 6');
       }
       if (guideText) {
-        guideText.textContent = '❌ No face detected. Look directly into camera';
-        guideText.style.borderColor = '#ef4444';
+        guideText.textContent = 'No face detected — look directly into the camera';
+        guideText.style.borderColor = '#C52828';
         guideText.style.color = '#fecaca';
       }
       if (btnCapture) {
@@ -283,9 +283,9 @@ function startFaceAlignmentTracking(video) {
       }
       if (guideText) {
         if (!isHorizontallyCentered) {
-          guideText.textContent = displayedX < targetX ? '⚠️ Move your face right in the preview' : '⚠️ Move your face left in the preview';
+          guideText.textContent = displayedX < targetX ? 'Move your face slightly right in the preview' : 'Move your face slightly left in the preview';
         } else {
-          guideText.textContent = displayedY < targetY ? '⚠️ Lower your head slightly' : '⚠️ Raise your head slightly';
+          guideText.textContent = displayedY < targetY ? 'Lower your head slightly' : 'Raise your head slightly';
         }
         guideText.style.borderColor = '#f59e0b';
         guideText.style.color = '#fef08a';
@@ -318,8 +318,8 @@ function startFaceAlignmentTracking(video) {
       }
       if (btnCapture) {
         btnCapture.disabled = false;
-        btnCapture.style.background = '#2563eb';
-        btnCapture.textContent = '📸 2. Capture Reference Photo & Calibrate';
+        btnCapture.style.background = '#1F51D6';
+        btnCapture.textContent = '2. Capture Reference Photo & Calibrate';
       }
     }
   }, 250);
@@ -749,7 +749,7 @@ if (btnRecordAgainVoice) {
   btnRecordAgainVoice.addEventListener('click', /* Function purpose: Handles the click event and updates the associated screen or process state. */ () => {
     if (btnRecordVoice) {
       btnRecordVoice.disabled = false;
-      btnRecordVoice.textContent = '🎙️ Record Voice Sample (4s)';
+      btnRecordVoice.textContent = 'Record Voice Sample (4s)';
       btnRecordVoice.style.background = '#f1f5f9';
       btnRecordVoice.style.color = '#334155';
     }
@@ -882,7 +882,7 @@ btnUsb.addEventListener('click', /* Function purpose: Handles the click event an
         li.style.borderRadius = '4px';
         li.style.color = '#991b1b';
         li.style.fontSize = '13px';
-        li.textContent = `💾 Drive ${drive.device || drive.mountpoint} — ${drive.label || 'Removable Storage'} (${drive.fstype || 'FAT32'})`;
+        li.textContent = `Drive ${drive.device || drive.mountpoint} - ${drive.label || 'Removable Storage'} (${drive.fstype || 'FAT32'})`;
         list.appendChild(li);
       });
 

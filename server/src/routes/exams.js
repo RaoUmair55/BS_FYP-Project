@@ -118,7 +118,9 @@ router.post('/', requireAuth, handleUpload, async (req, res) => {
             createdByName: teacherName,
             status: status || 'draft',
             examType: req.body.examType === 'physical_lab' ? 'physical_lab' : 'online',
-            requireSecondaryCamera: req.body.requireSecondaryCamera === true || req.body.requireSecondaryCamera === 'true',
+            requireSecondaryCamera: req.body.examType === 'physical_lab'
+                ? false
+                : (req.body.requireSecondaryCamera === true || req.body.requireSecondaryCamera === 'true'),
             durationMinutes: durationMinutes ? Number(durationMinutes) : 60,
             rules: {
                 detectCellPhone: parsedRules.detectCellPhone !== undefined ? Boolean(parsedRules.detectCellPhone) : true,

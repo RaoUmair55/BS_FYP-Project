@@ -327,41 +327,63 @@ Connection: consent.js handles the controls; this page precedes identity registr
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body class="candidate-consent">
-  <div class="consent-card">
+  <nav class="onboarding-stepper" aria-label="Onboarding progress">
+    <div class="step-pill completed"><span class="step-num">✓</span><span>Exam Code</span></div>
+    <span class="step-connector completed"></span>
+    <div class="step-pill active"><span class="step-num">2</span><span>Consent</span></div>
+    <span class="step-connector"></span>
+    <div class="step-pill"><span class="step-num">3</span><span>Identity</span></div>
+    <span class="step-connector"></span>
+    <div class="step-pill"><span class="step-num">4</span><span>System Check</span></div>
+  </nav>
+
+  <main class="consent-card">
     <div class="header-section">
-      <img src="assets/logo.svg" alt="IntegrityFlow" style="width: 52px; height: 52px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(26, 115, 232, 0.25);">
-      <h1>Before You Begin</h1>
-      <p class="subtitle">IntegrityFlow Monitoring & Privacy Notice (Section 10.4)</p>
+      <div class="brand-lockup" style="margin-bottom: 12px;">
+        <img src="assets/logo.svg" alt="IntegrityFlow" style="width: 42px; height: 42px;">
+        <div>
+          <div class="brand-kicker">Step 2 of 4 · Privacy Disclosure</div>
+          <h1>Before You Begin</h1>
+        </div>
+      </div>
+      <p class="subtitle">IntegrityFlow Monitoring &amp; Privacy Notice (Section 10.4)</p>
     </div>
 
     <div class="info-intro">
-      Please review the automated monitoring guidelines below. We believe in transparent, privacy-first proctoring so you know exactly what is and is not monitored during your examination.
+      Please review the automated monitoring guidelines below. We follow transparent, privacy-first proctoring so you know exactly what is and is not monitored during your examination.
     </div>
 
     <!-- What IS Monitored -->
     <div class="section-block">
       <div class="section-title monitored">
-        <span>👁️ What is Monitored During Your Exam</span>
+        <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>What is Monitored During Your Exam</span>
       </div>
       <div class="feature-grid">
         <div class="feature-item">
-          <span class="feature-icon">👤</span>
+          <span class="feature-icon" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          </span>
           <div class="feature-text">
             <h4>Secondary camera (when required by the exam)</h4>
             <p>A second camera on your phone checks its placement and movement locally in the phone browser. During setup, a brief preview passes through the exam server to this laptop and is not stored. After placement verification, preview transmission stops; only violation snapshots are captured and uploaded for examiner review. The examiner never receives a live phone view. The phone and laptop never connect directly. Snapshots are retained with exam evidence until an authorized operator removes them.</p>
-            <h4>Camera & Visual Orientation</h4>
+            <h4>Camera &amp; Visual Orientation</h4>
             <p>In online exams, monitors head orientation (sustained looking away) and checks for multiple faces or unauthorized objects (such as mobile devices) in view. Front-camera and voice checks are skipped in physical-lab mode.</p>
           </div>
         </div>
         <div class="feature-item">
-          <span class="feature-icon">🖥️</span>
+          <span class="feature-icon" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+          </span>
           <div class="feature-text">
-            <h4>Screen & Application Environment</h4>
+            <h4>Screen &amp; Application Environment</h4>
             <p>Enforces the exam process whitelist to ensure prohibited background applications and communication tools are closed.</p>
           </div>
         </div>
         <div class="feature-item">
-          <span class="feature-icon">🎙️</span>
+          <span class="feature-icon" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+          </span>
           <div class="feature-text">
             <h4>Microphone &amp; Speaker Verification (Online Exams)</h4>
             <p>During self-check, you record an eight-second voice sample and a separate four-second confirmation. The application stores a session-specific speaker reference vector on this computer. This is biometric voice data used to compare exam speech with your enrolled voice.</p>
@@ -374,32 +396,41 @@ Connection: consent.js handles the controls; this page precedes identity registr
     <!-- What is NOT Done (Privacy Protections) -->
     <div class="section-block">
       <div class="section-title protected">
-        <span>🔒 Our Privacy & Data Protection Commitments</span>
+        <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Our Privacy &amp; Data Protection Commitments</span>
       </div>
       <div class="feature-grid">
         <div class="feature-item highlight">
-          <span class="feature-icon">🚫</span>
+          <span class="feature-icon" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M10.66 6H14a2 2 0 0 1 2 2v2.34l1 1L22 8v8"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2l10 10Z"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+          </span>
           <div class="feature-text">
             <h4>Continuous Video is NEVER Recorded or Stored</h4>
             <p>No continuous video or full-exam audio recording is saved or uploaded. Camera frames and microphone segments are processed locally. Identity photos, violation stills and suspicious audio clips described in this notice may be retained.</p>
           </div>
         </div>
         <div class="feature-item highlight">
-          <span class="feature-icon">📸</span>
+          <span class="feature-icon" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          </span>
           <div class="feature-text">
             <h4>Identity Photo &amp; Event Evidence</h4>
             <p>Online self-check may save an identity photo. Online exams also save up to three identity snapshots at randomly spaced times, and your examiner may request a new photo if your camera view is unclear. These timestamped images are retained with your session for manual identity review; a routine photo request is not a cheating violation. Potential violations may save a screen screenshot or annotated camera still, and voice alerts may include a short audio clip, for examiner review.</p>
           </div>
         </div>
         <div class="feature-item highlight">
-          <span class="feature-icon">🛡️</span>
+          <span class="feature-icon" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </span>
           <div class="feature-text">
             <h4>No Facial Recognition Database</h4>
             <p>The system does not identify you using a facial recognition database. The session-specific speaker reference vector described above is stored for voice comparison.</p>
           </div>
         </div>
         <div class="feature-item highlight">
-          <span class="feature-icon">🗂️</span>
+          <span class="feature-icon" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+          </span>
           <div class="feature-text">
             <h4>Retention &amp; Deletion</h4>
             <p>This version has no automatic expiry for voice reference vectors or saved audio evidence. They remain on this computer and, for uploaded clips, in the server's configured storage until an authorized operator manually removes them. Closing the application or submitting the exam does not delete them.</p>
@@ -422,14 +453,14 @@ Connection: consent.js handles the controls; this page precedes identity registr
     <!-- Action Buttons -->
     <div class="button-group">
       <button id="btnContinue" class="btn-continue" disabled>
-        <span>I Agree & Continue to Identification</span>
-        <span>➔</span>
+        <span>I Agree &amp; Continue to Identification</span>
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
       </button>
       <button id="btnDecline" class="btn-decline">
-        Decline & Exit Exam
+        Decline &amp; Exit Exam
       </button>
     </div>
-  </div>
+  </main>
 
   <!-- Decline Confirmation Dialog Modal -->
   <div class="modal-overlay" id="declineModal">
@@ -440,7 +471,7 @@ Connection: consent.js handles the controls; this page precedes identity registr
       </p>
       <div class="modal-actions">
         <button class="modal-btn-cancel" id="btnCancelDecline">Go Back</button>
-        <button class="modal-btn-confirm" id="btnConfirmDecline">Confirm & Exit</button>
+        <button class="modal-btn-confirm" id="btnConfirmDecline">Confirm &amp; Exit</button>
       </div>
     </div>
   </div>

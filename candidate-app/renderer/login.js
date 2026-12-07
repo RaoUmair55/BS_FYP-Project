@@ -98,7 +98,7 @@ async function handleLogin() {
       ? 'Could not reach the exam server. Please check your internet connection and click Enter Exam again.'
       : (error.message || 'An unexpected error occurred. Please try again.');
     btn.disabled = false;
-    btn.textContent = 'Enter Exam ➔';
+    btn.textContent = 'Enter Exam';
   }
 }
 

@@ -196,13 +196,28 @@ Connection: identity.js validates and submits the form before moving to self-che
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body class="candidate-identity">
-  <div class="identity-card">
+  <nav class="onboarding-stepper" aria-label="Onboarding progress">
+    <div class="step-pill completed"><span class="step-num">✓</span><span>Exam Code</span></div>
+    <span class="step-connector completed"></span>
+    <div class="step-pill completed"><span class="step-num">✓</span><span>Consent</span></div>
+    <span class="step-connector completed"></span>
+    <div class="step-pill active"><span class="step-num">3</span><span>Identity</span></div>
+    <span class="step-connector"></span>
+    <div class="step-pill"><span class="step-num">4</span><span>System Check</span></div>
+  </nav>
+
+  <main class="identity-card">
     <div class="brand-header">
-      <img src="assets/logo.svg" alt="IntegrityFlow" class="brand-logo">
-      <h1>Candidate Identification</h1>
-      <p class="subtitle">Please provide your academic credentials to create your secure exam session.</p>
+      <div class="brand-lockup" style="margin-bottom: 14px;">
+        <img src="assets/logo.svg" alt="IntegrityFlow" class="brand-logo" style="width: 42px; height: 42px; margin: 0;">
+        <div>
+          <div class="brand-kicker">Step 3 of 4</div>
+          <h1>Candidate Identification</h1>
+        </div>
+      </div>
+      <p class="subtitle">Provide your academic credentials to register your exam session.</p>
       <div id="examBadge" class="exam-badge">
-        <span>📝</span>
+        <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
         <span id="examCodeText">Exam: Loading...</span>
       </div>
     </div>
@@ -211,21 +226,21 @@ Connection: identity.js validates and submits the form before moving to self-che
 
     <div class="form-group">
       <label for="studentName">Full Name</label>
-      <input type="text" id="studentName" placeholder="e.g. Jane Doe / Muhammad Ali" autofocus autocomplete="name" required minlength="2" maxlength="100" aria-describedby="errorBanner">
+      <input type="text" id="studentName" placeholder="e.g. Ayesha Khan / Muhammad Ali" autofocus autocomplete="name" required minlength="2" maxlength="100" aria-describedby="errorBanner">
       <div class="form-hint">Official student name matching your university record.</div>
     </div>
 
     <div class="form-group">
       <label for="rollNumber">Roll Number / Registration ID</label>
-      <input type="text" id="rollNumber" placeholder="e.g. FA20-BCS-042 or 2021-CS-101" autocomplete="off" required minlength="2" maxlength="35" aria-describedby="errorBanner">
+      <input type="text" id="rollNumber" placeholder="e.g. FA22-BCS-042 or 233163" autocomplete="off" required minlength="2" maxlength="35" aria-describedby="errorBanner">
       <div class="form-hint">Your institution student registration or roll number.</div>
     </div>
 
     <button id="btnSubmitIdentity" class="btn-submit">
       <span>Continue to System Check</span>
-      <span>➔</span>
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
     </button>
-  </div>
+  </main>
 
   <script src="dist/identity.js"></script>
 </body>

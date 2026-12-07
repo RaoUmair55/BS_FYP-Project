@@ -175,21 +175,33 @@ Connection: selfCheck.js runs the checks and updates these elements.
 </head>
 
 <body class="candidate-selfCheck">
-  <div class="container">
+  <nav class="onboarding-stepper" aria-label="Onboarding progress">
+    <div class="step-pill completed"><span class="step-num">✓</span><span>Exam Code</span></div>
+    <span class="step-connector completed"></span>
+    <div class="step-pill completed"><span class="step-num">✓</span><span>Consent</span></div>
+    <span class="step-connector completed"></span>
+    <div class="step-pill completed"><span class="step-num">✓</span><span>Identity</span></div>
+    <span class="step-connector completed"></span>
+    <div class="step-pill active"><span class="step-num">4</span><span>System Check</span></div>
+  </nav>
+
+  <main class="container">
     <div class="brand-header">
-      <img src="assets/logo.svg" alt="IntegrityFlow">
-      <h1>System Self-Check</h1>
-      <p style="color: #526b76; font-size: 14px; margin: 0;">Verify your hardware and environment before starting the
-        exam.</p>
-      <div id="candidateInfoBadge"
-        style="margin-top: 10px; font-size: 13px; font-weight: 500; color: #087d78; background: #e7f5f1; padding: 6px 14px; border-radius: 20px; display: inline-block; border: 1px solid #b6dcd3;">
-        Candidate: Loading...</div>
+      <div class="brand-lockup" style="margin-bottom: 10px;">
+        <img src="assets/logo.svg" alt="IntegrityFlow" style="width: 42px; height: 42px; margin: 0;">
+        <div>
+          <div class="brand-kicker">Step 4 of 4 · Pre-Exam Verification</div>
+          <h1>System Self-Check</h1>
+        </div>
+      </div>
+      <p class="subtitle">Verify your hardware, environment, and cameras before starting the exam.</p>
+      <div id="candidateInfoBadge">Candidate: Loading...</div>
     </div>
 
     <div class="check-item" id="check-camera">
       <div class="check-header">
         <span>1. Camera & Face Calibration Check</span>
-        <span class="status-icon status-pending">⏳</span>
+        <span class="status-icon status-pending">Pending</span>
       </div>
       <div class="check-content">
         <div class="camera-wrapper"
@@ -211,45 +223,44 @@ Connection: selfCheck.js runs the checks and updates these elements.
               <rect width="440" height="290" fill="rgba(15, 23, 42, 0.40)" mask="url(#face-hole)" />
 
               <!-- Oval Guide Stroke -->
-              <ellipse id="face-guide-ellipse" cx="220" cy="136" rx="82" ry="102" fill="none" stroke="#38bdf8"
-                stroke-width="3" stroke-dasharray="8 6" style="transition: all 0.3s ease;" />
+              <ellipse id="face-guide-ellipse" cx="220" cy="136" rx="82" ry="102" fill="none" stroke="#3B6AF0"
+                stroke-width="2.5" stroke-dasharray="8 6" style="transition: all 0.3s ease;" />
             </svg>
 
             <!-- Guide Text Badge -->
             <div id="camera-guide-text"
-              style="position: absolute; bottom: 14px; background: rgba(15, 23, 42, 0.88); color: #e0f2fe; padding: 7px 16px; border-radius: 20px; font-size: 12.5px; font-weight: 600; border: 1px solid rgba(56, 189, 248, 0.45); backdrop-filter: blur(4px); transition: all 0.3s ease;">
-              👤 Position your face comfortably inside the frame
+              style="position: absolute; bottom: 14px; background: rgba(20, 21, 24, 0.86); color: #F5F5F3; padding: 7px 14px; border-radius: 9999px; font-size: 12.5px; font-weight: 600; border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(6px); transition: all 0.3s ease;">
+              Position your face comfortably inside the oval
             </div>
           </div>
 
           <!-- Calibration Success Overlay -->
           <div id="calibration-success-badge"
-            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(16, 185, 129, 0.15); display: none; align-items: center; justify-content: center; pointer-events: none; border: 3px solid #10b981;">
+            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(21, 128, 61, 0.14); display: none; align-items: center; justify-content: center; pointer-events: none; border: 2.5px solid #15803D;">
             <span
-              style="background: #10b981; color: white; padding: 7px 18px; border-radius: 20px; font-weight: bold; font-size: 13.5px; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">✓
+              style="background: #15803D; color: white; padding: 7px 16px; border-radius: 9999px; font-weight: 700; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">✓
               Face Calibrated</span>
           </div>
         </div>
 
         <div id="calibration-instruction-box"
-          style="display: none; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 13px; color: #166534; line-height: 1.5;">
+          style="display: none; background: rgba(21, 128, 61, 0.06); border: 1px solid rgba(21, 128, 61, 0.28); border-radius: 10px; padding: 11px 14px; margin-top: 10px; font-size: 13px; color: #14532D; line-height: 1.5;">
           <strong>✓ Head Position Calibrated:</strong> Please maintain this natural upright position facing the screen
           during the exam. Occasional glances at your keyboard while typing answers are permitted.
         </div>
 
-        <p style="font-size: 0.875rem; color: #6b7280;">When the exam begins, sit facing the screen.</p>
-        <p class="error-text" style="color: #ef4444; display: none;"></p>
+        <p>When the exam begins, sit facing the screen.</p>
+        <p class="error-text" style="color: #C52828; display: none;"></p>
         <button id="btn-check-camera" class="secondary-button">1. Turn On Camera Preview</button>
         <button id="btn-capture-calibration" class="secondary-button"
-          style="display: none; background: #087d78; color: #ffffff; font-weight: 600; border: none; margin-top: 8px;">📸
-          2. Capture Reference Photo & Calibrate</button>
+          style="display: none; margin-top: 8px;">2. Capture Reference Photo &amp; Calibrate</button>
       </div>
     </div>
 
     <div class="check-item" id="check-mic">
       <div class="check-header">
         <span>2. Microphone Hardware Check</span>
-        <span class="status-icon status-pending">⏳</span>
+        <span class="status-icon status-pending">Pending</span>
       </div>
       <div class="check-content">
         <div class="mic-meter-container">
@@ -264,39 +275,36 @@ Connection: selfCheck.js runs the checks and updates these elements.
     <div class="check-item" id="check-voice">
       <div class="check-header">
         <span>3. Voice Reference Profile Check</span>
-        <span class="status-icon status-pending">⏳</span>
+        <span class="status-icon status-pending">Pending</span>
       </div>
       <div class="check-content">
         <p style="font-size: 0.875rem; color: #4b5563; margin-top: 0;">
           Read the following verification phrase aloud clearly for 8 seconds, then repeat it for a separate 4-second
           confirmation to calibrate your voice embedding:
         </p>
-        <div
-          style="background: #f4f7f9; border: 1.5px dashed #526b76; border-radius: 8px; padding: 10px 14px; font-size: 0.90rem; font-weight: 500; color: #23383f; text-align: center; font-style: italic;">
+        <div class="voice-phrase-box">
           "IntegrityFlow confirms my identity and verifies my voice for this examination session."
         </div>
         <div id="voice-recording-status"
-          style="display: none; font-size: 0.85rem; font-weight: 600; color: #087d78; margin-top: 6px; text-align: center;">
-          🎙️ Recording voice sample... <span id="voice-countdown">8s</span>
+          style="display: none; font-size: 0.85rem; font-weight: 600; color: #1F51D6; margin-top: 6px; text-align: center;">
+          Recording voice sample... <span id="voice-countdown">8s</span>
         </div>
-        <p class="error-text" style="color: #ef4444; display: none;"></p>
-        <button id="btn-record-voice" class="secondary-button" style="margin-top: 6px;">🎙️ Record Voice Sample (8s +
-          confirmation)</button>
+        <p class="error-text" style="color: #C52828; display: none;"></p>
+        <button id="btn-record-voice" class="secondary-button" style="margin-top: 6px;">Record Voice Sample (8s + confirmation)</button>
         <button id="btn-record-again-voice" class="secondary-button"
-          style="display: none; margin-top: 6px; background: #f4f7f9; border: 1px solid #d6e1e6;">↺ Record
-          Again</button>
+          style="display: none; margin-top: 6px;">Record Again</button>
       </div>
     </div>
 
     <div class="check-item" id="check-apps">
       <div class="check-header">
         <span>4. Running Apps Check</span>
-        <span class="status-icon status-pending">⏳</span>
+        <span class="status-icon status-pending">Pending</span>
       </div>
       <div class="check-content">
         <p style="font-size: 0.875rem; color: #6b7280;">Checking for unauthorized background apps...</p>
         <div id="allowed-apps-notice"
-          style="display: none; font-size: 0.8rem; color: #056962; background: #e7f5f1; border: 1px solid #b6dcd3; border-radius: 4px; padding: 6px 10px; margin-bottom: 8px;">
+          style="display: none; font-size: 0.82rem; color: #1F51D6; background: rgba(31, 81, 214, 0.08); border: 1px solid rgba(31, 81, 214, 0.22); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px;">
         </div>
         <ul class="app-list" id="unauthorized-list"></ul>
         <p class="error-text" style="color: #ef4444; display: none;"></p>
@@ -307,7 +315,7 @@ Connection: selfCheck.js runs the checks and updates these elements.
     <div class="check-item" id="check-usb">
       <div class="check-header">
         <span>5. External Storage Check</span>
-        <span class="status-icon status-pending">⏳</span>
+        <span class="status-icon status-pending">Pending</span>
       </div>
       <div class="check-content">
         <p style="font-size: 0.875rem; color: #6b7280;">Scanning for USB removable flash drives and external hard
@@ -321,7 +329,7 @@ Connection: selfCheck.js runs the checks and updates these elements.
     <div class="check-item" id="check-display">
       <div class="check-header">
         <span>6. Display Check</span>
-        <span class="status-icon status-pending">⏳</span>
+        <span class="status-icon status-pending">Pending</span>
       </div>
       <div class="check-content">
         <p style="font-size: 0.875rem; color: #6b7280;">Verifying single monitor display configuration...</p>
@@ -336,29 +344,30 @@ Connection: selfCheck.js runs the checks and updates these elements.
         <span id="side-camera-setup-status" role="status" aria-live="polite">Waiting for phone</span>
       </div>
       <div class="check-content">
-        <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:14px;margin-bottom:14px;">
-          <h4 style="margin:0 0 8px;color:#0f766e;font-size:15px;display:flex;align-items:center;gap:6px;">
-            <span>📐</span> Visual Setup Guide
+        <div class="side-guide-box">
+          <h4 style="margin:0 0 8px;color:#141518;font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px;">
+            <svg class="ui-icon ui-icon-sm" style="color:#1F51D6;" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+            <span>Visual Setup Guide</span>
           </h4>
-          <img src="./assets/setup-guide.jpg" alt="How to position your side camera on your desk" style="width:100%;max-width:540px;border-radius:10px;display:block;margin:0 auto 10px;border:1px solid #ccfbf1;box-shadow:0 2px 10px rgba(15,118,110,0.06);">
-          <p style="margin:0;font-size:13px;color:#134e4a;line-height:1.45;">Place your phone in <strong>landscape mode</strong> on your <strong>left or right desk side</strong> (~0.7–1.2 m away), propped <strong>10–20 cm high on 2–3 books or a sturdy stand</strong> so your <strong>head, hands, keyboard, and laptop side</strong> are clearly visible.</p>
+          <img src="./assets/setup-guide.jpg" alt="How to position your side camera on your desk" style="width:100%;max-width:540px;border-radius:10px;display:block;margin:0 auto 10px;border:1px solid rgba(20,21,24,0.08);">
+          <p style="margin:0;font-size:13px;color:#3F434A;line-height:1.5;">Place your phone in <strong>landscape mode</strong> on your <strong>left or right desk side</strong> (~0.7–1.2 m away), propped <strong>10–20 cm high on 2–3 books or a sturdy stand</strong> so your <strong>head, hands, keyboard, and laptop side</strong> are clearly visible.</p>
         </div>
         <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;">
           <div>
-            <img id="side-camera-qr" alt="Scan to securely pair your side camera" width="220" height="220" style="border:2px solid #0f766e;border-radius:12px;display:block;" hidden>
-            <p id="side-camera-expiry" style="font-size:12px;color:#64748b;max-width:220px;margin:6px 0;"></p>
+            <img id="side-camera-qr" alt="Scan to securely pair your side camera" width="220" height="220" style="border:1.5px solid rgba(31,81,214,0.28);border-radius:12px;display:block;background:#fff;padding:6px;" hidden>
+            <p id="side-camera-expiry" style="font-size:12px;color:#5F636B;max-width:220px;margin:6px 0;"></p>
             <button id="side-camera-pair" type="button" class="secondary-button" style="margin-top:4px;">Generate New QR Code</button>
           </div>
           <div style="flex:1;min-width:260px;">
-            <p style="margin:0 0 6px;font-size:13px;font-weight:600;color:#0f766e;">Setup Preview (Temporary • Not Stored):</p>
-            <img id="side-camera-preview" alt="Temporary phone camera placement preview" style="width:100%;max-width:440px;max-height:240px;object-fit:contain;border-radius:10px;background:#0f172a;display:block;margin-bottom:10px;" hidden>
+            <p style="margin:0 0 6px;font-size:13px;font-weight:600;color:#1F51D6;">Setup Preview (Temporary · Not Stored)</p>
+            <img id="side-camera-preview" alt="Temporary phone camera placement preview" style="width:100%;max-width:440px;max-height:240px;object-fit:contain;border-radius:10px;background:#121317;display:block;margin-bottom:10px;" hidden>
             <ul id="side-camera-criteria" aria-live="polite" style="padding:0;margin:0;"></ul>
           </div>
         </div>
       </div>
     </section>
     <button id="btn-begin-exam" disabled>Begin Exam</button>
-  </div>
+  </main>
   <script src="./sideCamera.js"></script>
   <script src="./selfCheck.js"></script>
 </body>
