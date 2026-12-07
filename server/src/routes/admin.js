@@ -628,7 +628,7 @@ async function checkAssetExists(filePath) {
 
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
+        const timer = setTimeout(() => controller.abort(), 2500);
         try {
             const resp = await fetch(trimmed, { method: 'HEAD', signal: controller.signal });
             if (resp.status === 404 || resp.status === 410) {
@@ -673,7 +673,7 @@ router.post('/assets/sync-storage', async (req, res) => {
         ];
 
         const missing = { paper: [], verification: [], screenshot: [], submission: [] };
-        const CONCURRENCY = 12;
+        const CONCURRENCY = 30;
         let idx = 0;
 
         async function worker() {

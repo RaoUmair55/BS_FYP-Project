@@ -116,8 +116,8 @@ export default function AdminDashboard({ connected = true, socket = null, onNavi
                 fetchStats();
                 fetchAuditLogs();
             } else {
-                const err = await res.json();
-                showToast(err.error || 'Failed to sync storage', 'error');
+                const err = await res.json().catch(() => ({}));
+                showToast(err.error || `Sync failed (HTTP ${res.status}) — if you just deployed, wait 1–2 min for Render to finish updating.`, 'error');
             }
         } catch (err) {
             showToast('Network error while syncing storage', 'error');
