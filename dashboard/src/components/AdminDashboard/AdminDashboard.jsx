@@ -52,6 +52,7 @@ export default function AdminDashboard({ connected = true, socket = null, onNavi
     const [purgeExamId, setPurgeExamId] = useState('');
     const [purgeLoading, setPurgeLoading] = useState(false);
     const [actionLoading, setActionLoading] = useState(false);
+    const [syncingStorage, setSyncingStorage] = useState(false);
 
     // Notification toast
     const [toast, setToast] = useState(null);
@@ -81,7 +82,7 @@ export default function AdminDashboard({ connected = true, socket = null, onNavi
     const fetchAssets = async () => {
         setLoadingAssets(true);
         try {
-            const res = await authFetch(`${API_BASE}/admin/assets?type=all&limit=200`);
+            const res = await authFetch(`${API_BASE}/admin/assets?type=all&limit=2000`);
             if (res.ok) {
                 const data = await res.json();
                 setAssets(data.items || []);
@@ -90,6 +91,38 @@ export default function AdminDashboard({ connected = true, socket = null, onNavi
             console.error('Failed to load assets:', err);
         } finally {
             setLoadingAssets(false);
+        }
+    };
+
+    const handleRefreshAssets = () => {
+        fetchAssets();
+        fetchStats();
+    };
+
+    const handleSyncStorage = async () => {
+        setSyncingStorage(true);
+        try {
+            const res = await authFetch(`${API_BASE}/admin/assets/sync-storage`, {
+                method: 'POST'
+            });
+            if (res.ok) {
+                const result = await res.json();
+                if (result.removed > 0) {
+                    showToast(`Synced ${result.checked} links — cleaned ${result.removed} deleted/broken file references.`);
+                } else {
+                    showToast(`All ${result.checked} stored asset links are valid and in sync.`);
+                }
+                fetchAssets();
+                fetchStats();
+                fetchAuditLogs();
+            } else {
+                const err = await res.json();
+                showToast(err.error || 'Failed to sync storage', 'error');
+            }
+        } catch (err) {
+            showToast('Network error while syncing storage', 'error');
+        } finally {
+            setSyncingStorage(false);
         }
     };
 
@@ -339,7 +372,7 @@ export default function AdminDashboard({ connected = true, socket = null, onNavi
                         onClick={() => setActiveSubtab('assets')}
                     >
                         <FolderKanban size={16} />
-                        Evidence & Storage ({stats?.storage?.totalAssets || assets.length})
+                        Evidence & Storage ({stats?.storage?.totalAssets ?? assets.length})
                     </button>
                     <button 
                         className={`admin-subtab-btn ${activeSubtab === 'audit' ? 'active' : ''}`}
@@ -373,7 +406,9 @@ export default function AdminDashboard({ connected = true, socket = null, onNavi
                 <AssetManagerView 
                     assets={assets}
                     loading={loadingAssets}
-                    onRefresh={fetchAssets}
+                    onRefresh={handleRefreshAssets}
+                    onSyncStorage={handleSyncStorage}
+                    syncingStorage={syncingStorage}
                     onDeleteSingle={(item) => setSingleDeleteItem(item)}
                     onDeleteBatch={(items) => setBatchDeleteItems(items)}
                     onPurgeExam={() => setShowPurgeModal(true)}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { assetUrl } from '../../services/api';
 import { getInMemoryToken } from '../../context/AuthContext';
 import { 
@@ -18,13 +18,16 @@ import {
     AlertTriangle,
     Copy,
     Check,
-    FolderX
+    FolderX,
+    CloudOff
 } from 'lucide-react';
 
 export default function AssetManagerView({ 
     assets, 
     loading, 
-    onRefresh, 
+    onRefresh,
+    onSyncStorage,
+    syncingStorage = false,
     onDeleteSingle, 
     onDeleteBatch, 
     onPurgeExam, 
@@ -35,6 +38,12 @@ export default function AssetManagerView({
     const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
     const [selectedIds, setSelectedIds] = useState([]);
     const [copiedId, setCopiedId] = useState(null);
+
+    // Prune stale selected IDs whenever assets refresh or items are deleted
+    useEffect(() => {
+        const validIds = new Set((assets || []).map(a => a.id));
+        setSelectedIds(prev => prev.filter(id => validIds.has(id)));
+    }, [assets]);
 
     // Filter items locally based on filterType and searchQuery
     const filteredAssets = (assets || []).filter(item => {
@@ -177,6 +186,18 @@ export default function AssetManagerView({
                         <RefreshCw size={14} className={loading ? 'spin' : ''} />
                         Refresh
                     </button>
+
+                    {onSyncStorage && (
+                        <button
+                            className="google-btn google-btn-outlined"
+                            onClick={onSyncStorage}
+                            disabled={syncingStorage || loading}
+                            title="Check Cloudinary/storage for deleted files and clean up broken database links"
+                        >
+                            <CloudOff size={14} className={syncingStorage ? 'spin' : ''} />
+                            {syncingStorage ? 'Syncing...' : 'Sync Storage'}
+                        </button>
+                    )}
                 </div>
 
                 {/* Batch Action Buttons */}

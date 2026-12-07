@@ -1,5 +1,7 @@
 const express = require('express');
 const router = express.Router();
+const fs = require('fs');
+const path = require('path');
 const mongoose = require('mongoose');
 const Teacher = require('../models/Teacher');
 const Exam = require('../models/Exam');
@@ -75,12 +77,13 @@ router.get('/stats', async (req, res) => {
             Submission.countDocuments()
         ]);
 
-        // Calculate storage asset counts
+        // Calculate storage asset counts (exclude null and empty strings)
+        const nonEmptyPath = { $nin: [null, ''], $exists: true };
         const [papersCount, verificationCount, screenshotsCount, submissionsWithFileCount] = await Promise.all([
-            Exam.countDocuments({ paperPath: { $ne: null, $exists: true } }),
-            Session.countDocuments({ cameraVerificationPhoto: { $ne: null, $exists: true } }),
-            Violation.countDocuments({ screenshotPath: { $ne: null, $exists: true } }),
-            Submission.countDocuments({ filePath: { $ne: null, $exists: true } })
+            Exam.countDocuments({ paperPath: nonEmptyPath }),
+            Session.countDocuments({ cameraVerificationPhoto: nonEmptyPath }),
+            Violation.countDocuments({ screenshotPath: nonEmptyPath }),
+            Submission.countDocuments({ filePath: nonEmptyPath })
         ]);
 
         const totalAssets = papersCount + verificationCount + screenshotsCount + submissionsWithFileCount;
@@ -151,15 +154,16 @@ router.get('/stats', async (req, res) => {
  */
 router.get('/assets', async (req, res) => {
     try {
-        const { type = 'all', search = '', examId = '', page = 1, limit = 50 } = req.query;
+        const { type = 'all', search = '', examId = '', page = 1, limit = 500 } = req.query;
         const pageNum = Math.max(1, parseInt(page, 10) || 1);
-        const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
+        const limitNum = Math.min(2000, Math.max(1, parseInt(limit, 10) || 500));
+        const nonEmptyPath = { $nin: [null, ''], $exists: true };
 
         let items = [];
 
         // 1. Fetch Question Papers
         if (type === 'all' || type === 'papers') {
-            const andClauses = [{ paperPath: { $ne: null, $exists: true } }];
+            const andClauses = [{ paperPath: nonEmptyPath }];
             if (examId) {
                 const safeExamId = escapeRegex(examId);
                 andClauses.push({ $or: [{ examId: new RegExp('^' + safeExamId + '$', 'i') }, { examCode: new RegExp('^' + safeExamId + '$', 'i') }] });
@@ -175,7 +179,7 @@ router.get('/assets', async (req, res) => {
                 });
             }
             const query = andClauses.length === 1 ? andClauses[0] : { $and: andClauses };
-            const exams = await Exam.find(query).sort({ createdAt: -1 }).limit(200);
+            const exams = await Exam.find(query).sort({ createdAt: -1 }).limit(limitNum);
             exams.forEach(e => {
                 items.push({
                     id: e._id.toString(),
@@ -195,7 +199,7 @@ router.get('/assets', async (req, res) => {
 
         // 2. Fetch Verification Photos
         if (type === 'all' || type === 'verification') {
-            const query = { cameraVerificationPhoto: { $ne: null, $exists: true } };
+            const query = { cameraVerificationPhoto: nonEmptyPath };
             if (examId) {
                 query.examId = new RegExp('^' + escapeRegex(examId) + '$', 'i');
             }
@@ -207,7 +211,7 @@ router.get('/assets', async (req, res) => {
                     { studentId: new RegExp(safeSearch, 'i') }
                 ];
             }
-            const sessions = await Session.find(query).sort({ startTime: -1 }).limit(200);
+            const sessions = await Session.find(query).sort({ startTime: -1 }).limit(limitNum);
             sessions.forEach(s => {
                 items.push({
                     id: s._id.toString(),
@@ -227,8 +231,8 @@ router.get('/assets', async (req, res) => {
 
         // 3. Fetch Violation Screenshots
         if (type === 'all' || type === 'screenshots') {
-            const query = { screenshotPath: { $ne: null, $exists: true } };
-            const violations = await Violation.find(query).sort({ timestamp: -1 }).limit(200);
+            const query = { screenshotPath: nonEmptyPath };
+            const violations = await Violation.find(query).sort({ timestamp: -1 }).limit(limitNum);
 
             // Collect sessionIds to populate student names
             const sessionIds = [...new Set(violations.map(v => v.sessionId).filter(Boolean))];
@@ -272,7 +276,7 @@ router.get('/assets', async (req, res) => {
 
         // 4. Fetch Submissions
         if (type === 'all' || type === 'submissions') {
-            const submissions = await Submission.find({ filePath: { $ne: null, $exists: true } }).sort({ uploadedAt: -1 }).limit(200);
+            const submissions = await Submission.find({ filePath: nonEmptyPath }).sort({ uploadedAt: -1 }).limit(limitNum);
 
             const subSessionIds = [...new Set(submissions.map(sub => sub.sessionId).filter(Boolean))];
             const subSessionDocs = await Session.find({ _id: { $in: subSessionIds.filter(id => mongoose.Types.ObjectId.isValid(id)) } });
@@ -609,6 +613,134 @@ router.post('/assets/purge-exam', async (req, res) => {
     } catch (err) {
         console.error('[AdminPurgeExam] Error purging exam media:', err);
         res.status(500).json({ error: 'Failed to purge exam media', details: err.message });
+    }
+});
+
+/**
+ * Helper: checks whether a stored asset URL/path still exists.
+ * Returns false ONLY when conclusively missing (HTTP 404 for remote URLs, or missing file on disk for local paths).
+ * Network errors / timeouts / 5xx / 429 are treated as "exists" (safe) so valid links are never unlinked on transient failures.
+ */
+async function checkAssetExists(filePath) {
+    if (!filePath || typeof filePath !== 'string') return false;
+    const trimmed = filePath.trim();
+    if (!trimmed) return false;
+
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        try {
+            const resp = await fetch(trimmed, { method: 'HEAD', signal: controller.signal });
+            if (resp.status === 404 || resp.status === 410) {
+                return false;
+            }
+            return true;
+        } catch {
+            // Network/timeout error: do not unlink
+            return true;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    // Local file path check
+    if (path.isAbsolute(trimmed)) {
+        return fs.existsSync(trimmed);
+    }
+    const uploadsPath = path.join(__dirname, '../../uploads', trimmed.replace(/^\/?(uploads\/)?/, ''));
+    return fs.existsSync(uploadsPath);
+}
+
+/**
+ * POST /admin/assets/sync-storage
+ * Verifies all stored asset links against Cloudinary / local disk and unlinks dead (404) references from MongoDB.
+ */
+router.post('/assets/sync-storage', async (req, res) => {
+    try {
+        const nonEmptyPath = { $nin: [null, ''], $exists: true };
+        const [exams, sessions, violations, submissions] = await Promise.all([
+            Exam.find({ paperPath: nonEmptyPath }).select('_id paperPath').lean(),
+            Session.find({ cameraVerificationPhoto: nonEmptyPath }).select('_id cameraVerificationPhoto').lean(),
+            Violation.find({ screenshotPath: nonEmptyPath }).select('_id screenshotPath').lean(),
+            Submission.find({ filePath: nonEmptyPath }).select('_id filePath').lean()
+        ]);
+
+        const tasks = [
+            ...exams.map(e => ({ type: 'paper', id: e._id, url: e.paperPath })),
+            ...sessions.map(s => ({ type: 'verification', id: s._id, url: s.cameraVerificationPhoto })),
+            ...violations.map(v => ({ type: 'screenshot', id: v._id, url: v.screenshotPath })),
+            ...submissions.map(sub => ({ type: 'submission', id: sub._id, url: sub.filePath }))
+        ];
+
+        const missing = { paper: [], verification: [], screenshot: [], submission: [] };
+        const CONCURRENCY = 12;
+        let idx = 0;
+
+        async function worker() {
+            while (idx < tasks.length) {
+                const current = tasks[idx++];
+                const exists = await checkAssetExists(current.url);
+                if (!exists) {
+                    missing[current.type].push(current.id);
+                }
+            }
+        }
+
+        const workers = Array.from({ length: Math.min(CONCURRENCY, Math.max(1, tasks.length)) }, () => worker());
+        await Promise.all(workers);
+
+        await Promise.all([
+            missing.paper.length > 0
+                ? Exam.updateMany({ _id: { $in: missing.paper } }, { $set: { paperPath: null, paperFilename: null } })
+                : Promise.resolve(),
+            missing.verification.length > 0
+                ? Session.updateMany({ _id: { $in: missing.verification } }, { $set: { cameraVerificationPhoto: null, cameraPhotos: [], cameraVerificationStatus: 'none' } })
+                : Promise.resolve(),
+            missing.screenshot.length > 0
+                ? Violation.updateMany({ _id: { $in: missing.screenshot } }, { $set: { screenshotPath: null } })
+                : Promise.resolve(),
+            missing.submission.length > 0
+                ? Submission.updateMany({ _id: { $in: missing.submission } }, { $set: { filePath: null } })
+                : Promise.resolve()
+        ]);
+
+        const removed =
+            missing.paper.length +
+            missing.verification.length +
+            missing.screenshot.length +
+            missing.submission.length;
+
+        if (removed > 0) {
+            await logTeacherAction(req, {
+                action: 'STORAGE_SYNCED',
+                targetType: 'storage_asset',
+                targetSummary: `Synced storage and cleaned ${removed} broken/deleted media links`,
+                details: {
+                    checked: tasks.length,
+                    removed,
+                    breakdown: {
+                        papers: missing.paper.length,
+                        verification: missing.verification.length,
+                        screenshots: missing.screenshot.length,
+                        submissions: missing.submission.length
+                    }
+                }
+            });
+        }
+
+        res.json({
+            checked: tasks.length,
+            removed,
+            breakdown: {
+                papers: missing.paper.length,
+                verification: missing.verification.length,
+                screenshots: missing.screenshot.length,
+                submissions: missing.submission.length
+            }
+        });
+    } catch (err) {
+        console.error('[AdminSyncStorage] Error syncing storage:', err);
+        res.status(500).json({ error: 'Failed to sync storage', details: err.message });
     }
 });
 
