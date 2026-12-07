@@ -13,13 +13,14 @@ import LiveExamChat from '../components/LiveExamChat';
 import SideCameraAlerts from '../components/SideCameraAlerts';
 import ExamTimeExpiryAlert from '../components/ExamTimeExpiryAlert';
 import ActiveExamOverview from '../components/ActiveExamOverview';
+import SubmissionsView from '../components/SubmissionsView';
 import api, { getActiveSessions } from '../services/api';
 import { 
     Shield, ClipboardList, Radio, CheckCircle, AlertCircle, X, Volume2, 
     VolumeX, Monitor, User, LogOut, Lock, Sparkles, SlidersHorizontal, 
     MessageSquare, Menu, Zap, Sun, Moon, Search, Bell, Users,
     PanelLeftClose, PanelLeftOpen, Minimize2, Maximize2,
-    LayoutDashboard, ShieldAlert, Flag, Wifi, FileBarChart2
+    LayoutDashboard, ShieldAlert, Flag, Wifi, FileBarChart2, FileCheck2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AuthModal from '../components/AuthModal';
@@ -601,6 +602,23 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                         {activeExams.length}
                                     </span>
                                 )}
+                            </button>
+
+                            <button
+                                className={`sidebar-nav-pill ${activeTab === 'submissions' ? 'active' : ''}`}
+                                title="Student Submissions & Grading"
+                                onClick={() => {
+                                    setSelectedSummaryExamId(null);
+                                    setActiveTab('submissions');
+                                    setMobileMenuOpen(false);
+                                }}
+                            >
+                                <div className="sidebar-nav-pill-left">
+                                    <span className="sidebar-nav-icon-well">
+                                        <FileCheck2 size={16} strokeWidth={activeTab === 'submissions' ? 2.15 : 1.65} />
+                                    </span>
+                                    <span className="sidebar-nav-label">Submissions</span>
+                                </div>
                             </button>
 
                             <button
@@ -1249,6 +1267,10 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                 onNavigateExams={() => setActiveTab('exams')}
                                 onNavigateMonitoring={() => setActiveTab('monitoring')}
                             />
+                        </main>
+                    ) : activeTab === 'submissions' ? (
+                        <main className="elevated-content-card">
+                            <SubmissionsView />
                         </main>
                     ) : activeTab === 'exams' || activeTab === 'history' ? (
                         <main className="elevated-content-card">
