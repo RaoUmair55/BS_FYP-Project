@@ -189,6 +189,55 @@ export default function SubmissionsView() {
         setTimeout(() => setCopiedId(null), 1800);
     };
 
+    const handleExportCSV = () => {
+        if (filteredSubmissions.length === 0) {
+            notify.error('Nothing to export', 'No submissions match your current filters.');
+            return;
+        }
+        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const headers = [
+            'Exam Code',
+            'Exam Title',
+            'Student Name',
+            'Roll Number',
+            'Submitted At',
+            'Review Status',
+            'Marks',
+            'Teacher Note',
+            'Typed Answer',
+            'Diagram Included',
+            'Attached File',
+            'Auto-Submitted'
+        ];
+        const rows = filteredSubmissions.map((sub) => [
+            sub.examCode || '',
+            sub.examTitle || '',
+            sub.studentName || '',
+            sub.rollNumber || '',
+            sub.uploadedAt ? new Date(sub.uploadedAt).toISOString() : '',
+            (STATUS_META[sub.reviewStatus || 'ungraded']?.label) || 'Ungraded',
+            sub.marks || '',
+            sub.teacherNote || '',
+            sub.answerText ? 'Yes' : 'No',
+            sub.diagramPath ? 'Yes' : 'No',
+            sub.filename || '',
+            sub.autoSubmitted ? 'Yes' : 'No'
+        ].map(esc).join(','));
+
+        const csvContent = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const suffix = selectedExam !== 'all' ? selectedExam : 'All_Exams';
+        a.href = url;
+        a.download = `IntegrityFlow_Marks_${suffix}_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+        notify.success('Marks exported', `Downloaded CSV for ${filteredSubmissions.length} submission(s).`);
+    };
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             {/* Header */}
@@ -202,16 +251,28 @@ export default function SubmissionsView() {
                         Review student answers, diagrams, and attachments by exam, and assign marks or notes.
                     </p>
                 </div>
-                <button
-                    type="button"
-                    className="md-btn md-btn-outlined"
-                    onClick={fetchSubmissions}
-                    disabled={loading}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                >
-                    <RefreshCw size={14} className={loading ? 'spin' : ''} />
-                    <span>Refresh</span>
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                        type="button"
+                        className="md-btn md-btn-primary"
+                        onClick={handleExportCSV}
+                        disabled={loading || filteredSubmissions.length === 0}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                        <Download size={14} />
+                        <span>Export Marks CSV</span>
+                    </button>
+                    <button
+                        type="button"
+                        className="md-btn md-btn-outlined"
+                        onClick={fetchSubmissions}
+                        disabled={loading}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                        <RefreshCw size={14} className={loading ? 'spin' : ''} />
+                        <span>Refresh</span>
+                    </button>
+                </div>
             </div>
 
             {/* Summary Strip */}
