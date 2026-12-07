@@ -61,6 +61,7 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
     const [title, setTitle] = useState('');
     const [customCode, setCustomCode] = useState('');
     const [status, setStatus] = useState('active');
+    const [scheduledStartAt, setScheduledStartAt] = useState('');
     const [examType, setExamType] = useState('online'); // 'online' | 'physical_lab'
     const [requireSecondaryCamera, setRequireSecondaryCamera] = useState(false);
     const [durationMinutes, setDurationMinutes] = useState(60);
@@ -172,6 +173,14 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                 formData.append('examCode', customCode.trim().toUpperCase());
             }
             formData.append('status', status);
+            if (status === 'scheduled') {
+                if (!scheduledStartAt) {
+                    setFormError('Please select a scheduled start date and time.');
+                    setCreating(false);
+                    return;
+                }
+                formData.append('scheduledStartAt', new Date(scheduledStartAt).toISOString());
+            }
             formData.append('examType', examType);
             formData.append('requireSecondaryCamera', String(requireSecondaryCamera));
             formData.append('durationMinutes', durationMinutes);
@@ -205,6 +214,7 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
             setTitle('');
             setCustomCode('');
             setStatus('active');
+            setScheduledStartAt('');
             setExamType('online');
             setRequireSecondaryCamera(false);
             setPaperFile(null);
@@ -291,7 +301,7 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
     };
 
     const activeExams = exams.filter(e => e.status === 'active');
-    const draftExams = exams.filter(e => e.status === 'draft');
+    const draftExams = exams.filter(e => e.status === 'draft' || e.status === 'scheduled');
     const completedExams = exams.filter(e => e.status === 'completed');
     const displayedExams = historyOnly ? completedExams : activeTab === 'active' ? activeExams : draftExams;
 
@@ -420,7 +430,14 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                             {isCompleted && <span>COMPLETED</span>}
                                             {exam.status === 'draft' && <Clock size={12} />}
                                             {exam.status === 'draft' && <span>DRAFT</span>}
+                                            {exam.status === 'scheduled' && <Clock size={12} />}
+                                            {exam.status === 'scheduled' && <span>SCHEDULED</span>}
                                         </span>
+                                        {exam.status === 'scheduled' && exam.scheduledStartAt && (
+                                            <span className="md-badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', fontWeight: 600, fontSize: '11px', padding: '2px 8px' }}>
+                                                Starts {new Date(exam.scheduledStartAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                            </span>
+                                        )}
                                         {isLive && exam.paperPath && !exam.paperReleased && (
                                             <span className="md-badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', fontWeight: 600, fontSize: '11px', padding: '2px 8px' }}>
                                                 <Lock size={11} />
@@ -494,13 +511,13 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                 </div>
 
                                 <div className="exam-card-actions">
-                                    {exam.status === 'draft' && (
+                                    {(exam.status === 'draft' || exam.status === 'scheduled') && (
                                         <button
                                             className="md-btn md-btn-outlined md-btn-sm"
                                             onClick={() => handleUpdateStatus(exam._id, 'active')}
                                         >
                                             <Play size={14} />
-                                            <span>Activate</span>
+                                            <span>{exam.status === 'scheduled' ? 'Start Early' : 'Activate'}</span>
                                         </button>
                                     )}
 
@@ -727,10 +744,29 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                                 onChange={(e) => setStatus(e.target.value)}
                                             >
                                                 <option value="active">Active (Ready Now)</option>
+                                                <option value="scheduled">Scheduled (Auto-Start Later)</option>
                                                 <option value="draft">Draft (Save for Later)</option>
                                             </select>
                                         </div>
                                     </div>
+
+                                    {status === 'scheduled' && (
+                                        <div className="md-form-group" style={{ marginTop: '12px', marginBottom: 0 }}>
+                                            <label>Scheduled Start Date &amp; Time *</label>
+                                            <input
+                                                type="datetime-local"
+                                                className="md-input"
+                                                value={scheduledStartAt}
+                                                onChange={(e) => setScheduledStartAt(e.target.value)}
+                                                required
+                                            />
+                                            {scheduledStartAt && !Number.isNaN(new Date(scheduledStartAt).getTime()) && (
+                                                <div style={{ fontSize: '11.5px', color: 'var(--primary)', marginTop: '5px', fontWeight: 500 }}>
+                                                    Auto-starts {new Date(scheduledStartAt).toLocaleString()} · Auto-ends {new Date(new Date(scheduledStartAt).getTime() + (Number(durationMinutes) || 60) * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
 
                                     <div className="md-form-group" style={{ marginBottom: 0 }}>
                                         <label>Question Paper (PDF / DOCX, Optional)</label>

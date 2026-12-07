@@ -49,14 +49,22 @@ function generateRandomExamCode() {
 // POST /exams — Create a new exam (Teacher-facing)
 router.post('/', requireAuth, handleUpload, async (req, res) => {
     try {
-        const { title, status, durationMinutes, rules } = req.body;
+        const { title, status, durationMinutes, rules, scheduledStartAt } = req.body;
         if (req.body.requireSecondaryCamera !== undefined && ![true, false, 'true', 'false'].includes(req.body.requireSecondaryCamera)) return res.status(400).json({ error: 'Invalid side-camera requirement' });
         let examCode = req.body.examCode ? req.body.examCode.trim().toUpperCase() : null;
 
         if (typeof title !== 'string' || !title.trim()) {
             return res.status(400).json({ error: 'Exam title is required.' });
         }
-        if (status && !['draft', 'active', 'completed'].includes(status)) return res.status(400).json({ error: 'Invalid exam status' });
+        if (status && !['draft', 'scheduled', 'active', 'completed'].includes(status)) return res.status(400).json({ error: 'Invalid exam status' });
+        let parsedScheduledStart = null;
+        if (status === 'scheduled') {
+            if (!scheduledStartAt) return res.status(400).json({ error: 'Scheduled start date and time is required.' });
+            const dt = new Date(scheduledStartAt);
+            if (Number.isNaN(dt.getTime())) return res.status(400).json({ error: 'Invalid scheduled start date/time.' });
+            if (dt.getTime() <= Date.now() - 60_000) return res.status(400).json({ error: 'Scheduled start time must be in the future.' });
+            parsedScheduledStart = dt;
+        }
         if (durationMinutes !== undefined && (!Number.isInteger(Number(durationMinutes)) || Number(durationMinutes) < 1 || Number(durationMinutes) > 720)) return res.status(400).json({ error: 'Invalid exam duration' });
         if (req.body.examCode && (typeof req.body.examCode !== 'string' || !/^[A-Za-z0-9-]{3,32}$/.test(req.body.examCode))) return res.status(400).json({ error: 'Invalid exam code' });
 
@@ -117,6 +125,7 @@ router.post('/', requireAuth, handleUpload, async (req, res) => {
             createdBy: teacherId,
             createdByName: teacherName,
             status: status || 'draft',
+            scheduledStartAt: parsedScheduledStart,
             examType: req.body.examType === 'physical_lab' ? 'physical_lab' : 'online',
             requireSecondaryCamera: req.body.examType === 'physical_lab'
                 ? false
@@ -239,10 +248,20 @@ router.get('/code/:code', async (req, res) => {
         return res.status(400).json({ error: 'Exam code must contain 3-32 letters, numbers or hyphens, including a letter or number.' });
     }
     try {
+        await autoExpireFinishedExams(req.app.locals.io);
         const examCode = req.params.code.trim().toUpperCase();
         let exam = await Exam.findOne({ examCode });
         if (!exam) {
             return res.status(404).json({ error: `Exam code "${examCode}" not found.` });
+        }
+
+        if (exam.status === 'scheduled' && exam.scheduledStartAt) {
+            const startLabel = new Date(exam.scheduledStartAt).toLocaleString();
+            return res.status(403).json({
+                error: `Exam "${exam.title || examCode}" is scheduled to start at ${startLabel}. Please try again when it opens.`,
+                scheduled: true,
+                scheduledStartAt: exam.scheduledStartAt
+            });
         }
 
         // If exam is active and question paper was already released, late joining is prohibited
