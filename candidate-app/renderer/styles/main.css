@@ -1298,8 +1298,8 @@ textarea#answerText:focus {
 }
 
 .wb-canvas-wrap {
-  flex: 1;
-  min-height: 260px;
+  flex: 1 1 auto;
+  min-height: 440px;
   position: relative;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -1309,6 +1309,30 @@ textarea#answerText:focus {
   overflow: hidden;
   cursor: crosshair;
   touch-action: none;
+}
+
+.wb-expand-btn {
+  border-color: var(--primary-border);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+#tabBoardContent.wb-expanded {
+  position: fixed !important;
+  inset: 16px !important;
+  z-index: 1100 !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: 0 24px 72px rgba(14, 15, 18, 0.42) !important;
+  padding: 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#tabBoardContent.wb-expanded .wb-canvas-wrap {
+  min-height: 0 !important;
+  flex: 1 1 auto !important;
 }
 
 #diagramCanvas {

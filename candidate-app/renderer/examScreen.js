@@ -1768,6 +1768,8 @@ function setupDiagramWhiteboard() {
   const widthSelect = document.getElementById('wbStrokeWidth');
   const undoBtn = document.getElementById('wbUndoBtn');
   const clearBtn = document.getElementById('wbClearBtn');
+  const expandBtn = document.getElementById('wbExpandBtn');
+  const boardTabPane = document.getElementById('tabBoardContent');
 
   let currentTool = 'pen';
   let currentColor = '#141518';
@@ -1947,6 +1949,24 @@ function setupDiagramWhiteboard() {
         whiteboardStrokes = [];
         redraw();
         updateMeta();
+      }
+    });
+  }
+
+  const setExpanded = (expanded) => {
+    if (!boardTabPane || !expandBtn) return;
+    boardTabPane.classList.toggle('wb-expanded', expanded);
+    expandBtn.textContent = expanded ? 'Exit Fullscreen' : 'Expand';
+    requestAnimationFrame(() => resizeAndRedraw());
+  };
+
+  if (expandBtn && boardTabPane) {
+    expandBtn.addEventListener('click', () => {
+      setExpanded(!boardTabPane.classList.contains('wb-expanded'));
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && boardTabPane.classList.contains('wb-expanded')) {
+        setExpanded(false);
       }
     });
   }
