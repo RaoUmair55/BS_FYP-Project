@@ -52,10 +52,13 @@ const upload = multer({
     }
 });
 
-// Wrapper middleware to support both JSON body and multipart form data
+// Wrapper middleware to support both JSON body and multipart form data (answer file + optional whiteboard diagram PNG)
 function handleUpload(req, res, next) {
     if (req.is('multipart/form-data')) {
-        upload.single('file')(req, res, (err) => {
+        upload.fields([
+            { name: 'file', maxCount: 1 },
+            { name: 'diagram', maxCount: 1 }
+        ])(req, res, (err) => {
             if (err) {
                 return res.status(400).json({ error: err.message || 'Invalid submission file upload' });
             }
@@ -81,18 +84,22 @@ router.post('/', requireSessionAuthAllowEnded, handleUpload, async (req, res) =>
         }
         if (typeof answerText !== 'string' || answerText.length > 100000) return res.status(400).json({ error: 'Invalid answerText' });
 
-        const hasFile = !!req.file;
+        const uploadedFile = (req.files && req.files.file && req.files.file[0]) || req.file || null;
+        const uploadedDiagram = (req.files && req.files.diagram && req.files.diagram[0]) || null;
+
+        const hasFile = !!uploadedFile;
+        const hasDiagram = !!uploadedDiagram;
         const hasText = !!(answerText && answerText.trim().length > 0);
 
         const autoSubmitted = req.body && (req.body.autoSubmitted === 'true' || req.body.autoSubmitted === true);
 
-        if (!hasFile && !hasText && !autoSubmitted) {
-            return res.status(400).json({ error: 'Please provide typed text or attach an answer file.' });
+        if (!hasFile && !hasDiagram && !hasText && !autoSubmitted) {
+            return res.status(400).json({ error: 'Please provide typed text, a diagram, or attach an answer file.' });
         }
 
         let submissionType = 'text';
-        if (hasFile && hasText) submissionType = 'both';
-        else if (hasFile) submissionType = 'file';
+        if ((hasFile || hasDiagram) && hasText) submissionType = 'both';
+        else if (hasFile || hasDiagram) submissionType = 'file';
         else if (hasText) submissionType = 'text';
 
         const session = await Session.findById(sessionId);
@@ -113,19 +120,26 @@ router.post('/', requireSessionAuthAllowEnded, handleUpload, async (req, res) =>
         if (await Submission.exists({ sessionId })) return res.status(409).json({ error: 'Exam already submitted' });
 
         let savedFile = null;
-        if (req.file) {
-            const ext = path.extname(req.file.originalname);
+        if (uploadedFile) {
+            const ext = path.extname(uploadedFile.originalname);
             const filename = `${sessionId}_${Date.now()}${ext}`;
-            savedFile = await storageService.save(req.file.buffer, filename, 'submissions');
+            savedFile = await storageService.save(uploadedFile.buffer, filename, 'submissions');
+        }
+
+        let savedDiagram = null;
+        if (uploadedDiagram) {
+            const diagFilename = `${sessionId}_diagram_${Date.now()}.png`;
+            savedDiagram = await storageService.save(uploadedDiagram.buffer, diagFilename, 'submissions');
         }
 
         const submission = new Submission({
             sessionId,
             submissionType,
             answerText: answerText || (autoSubmitted ? '[Auto-Submitted on Time Expiry - No text entered]' : ''),
-            filename: req.file ? req.file.originalname : null,
+            filename: uploadedFile ? uploadedFile.originalname : null,
             filePath: savedFile ? savedFile.url : null,
-            fileSize: req.file ? req.file.size : 0,
+            fileSize: uploadedFile ? uploadedFile.size : 0,
+            diagramPath: savedDiagram ? savedDiagram.url : null,
             uploadedAt: new Date()
         });
 

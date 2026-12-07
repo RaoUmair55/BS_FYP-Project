@@ -7,6 +7,7 @@ const submissionSchema = new mongoose.Schema({
     filename: { type: String, default: null },
     filePath: { type: String, default: null },
     fileSize: { type: Number, default: 0 },
+    diagramPath: { type: String, default: null },
     uploadedAt: { type: Date, default: Date.now }
 });
 

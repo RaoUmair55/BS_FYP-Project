@@ -16,6 +16,8 @@ let sessionInfo = null;
 let timerInterval = null;
 let startTime = Date.now();
 let selectedFile = null;
+let whiteboardStrokes = [];
+let whiteboardApi = null;
 let targetEndTime = null;
 let serverTimeOffset = 0;
 let isSubmitted = false;
@@ -1183,27 +1185,35 @@ window.addEventListener('DOMContentLoaded', /* Function purpose: Handles the DOM
     }
   });
 
-  // Tab Switching
+  // Tab Switching (Typed Answer / Attach File / Diagram Board)
   const tabTextBtn = document.getElementById('tabTextBtn');
   const tabFileBtn = document.getElementById('tabFileBtn');
+  const tabBoardBtn = document.getElementById('tabBoardBtn');
   const tabTextContent = document.getElementById('tabTextContent');
   const tabFileContent = document.getElementById('tabFileContent');
+  const tabBoardContent = document.getElementById('tabBoardContent');
 
-  if (tabTextBtn && tabFileBtn) {
-    tabTextBtn.addEventListener('click', /* Function purpose: Handles the click event and updates the associated screen or process state. */ () => {
-      tabTextBtn.classList.add('active');
-      tabFileBtn.classList.remove('active');
-      tabTextContent.classList.add('active');
-      tabFileContent.classList.remove('active');
+  const switchAnswerTab = (target) => {
+    const pairs = [
+      ['text', tabTextBtn, tabTextContent],
+      ['file', tabFileBtn, tabFileContent],
+      ['board', tabBoardBtn, tabBoardContent]
+    ];
+    pairs.forEach(([key, btn, pane]) => {
+      if (btn) btn.classList.toggle('active', key === target);
+      if (pane) pane.classList.toggle('active', key === target);
     });
+    if (target === 'board' && whiteboardApi) {
+      requestAnimationFrame(() => whiteboardApi.resizeAndRedraw());
+    }
+  };
 
-    tabFileBtn.addEventListener('click', /* Function purpose: Handles the click event and updates the associated screen or process state. */ () => {
-      tabFileBtn.classList.add('active');
-      tabTextBtn.classList.remove('active');
-      tabFileContent.classList.add('active');
-      tabTextContent.classList.remove('active');
-    });
-  }
+  if (tabTextBtn) tabTextBtn.addEventListener('click', () => switchAnswerTab('text'));
+  if (tabFileBtn) tabFileBtn.addEventListener('click', () => switchAnswerTab('file'));
+  if (tabBoardBtn) tabBoardBtn.addEventListener('click', () => switchAnswerTab('board'));
+
+  // Initialize Diagram Whiteboard
+  whiteboardApi = setupDiagramWhiteboard();
 
   // Auto-save on typing
   const answerText = document.getElementById('answerText');
@@ -1320,8 +1330,9 @@ window.addEventListener('DOMContentLoaded', /* Function purpose: Handles the DOM
       }
 
       const typed = answerText ? answerText.value.trim() : '';
-      if (!typed && !selectedFile) {
-        alert("Please enter a typed answer or attach an answer file before submitting.");
+      const hasDiagram = whiteboardStrokes.length > 0;
+      if (!typed && !selectedFile && !hasDiagram) {
+        alert("Please enter a typed answer, draw a diagram, or attach an answer file before submitting.");
         return;
       }
 
@@ -1329,6 +1340,10 @@ window.addEventListener('DOMContentLoaded', /* Function purpose: Handles the DOM
       const words = typed ? typed.split(/\s+/).length : 0;
       document.getElementById('summaryWords').textContent = `${words} words`;
       document.getElementById('summaryFile').textContent = selectedFile ? selectedFile.name : 'None';
+      const summaryDiagram = document.getElementById('summaryDiagram');
+      if (summaryDiagram) {
+        summaryDiagram.textContent = hasDiagram ? `Included (${whiteboardStrokes.length} strokes)` : 'None';
+      }
 
       confirmModal.style.display = 'flex';
     });
@@ -1393,6 +1408,13 @@ window.addEventListener('DOMContentLoaded', /* Function purpose: Handles the DOM
           selectedFile = null;
         } else {
           formData.append('file', selectedFile);
+        }
+      }
+
+      if (whiteboardStrokes.length > 0 && whiteboardApi) {
+        const diagramBlob = await whiteboardApi.exportPngBlob();
+        if (diagramBlob) {
+          formData.append('diagram', diagramBlob, 'whiteboard_diagram.png');
         }
       }
 
@@ -1725,4 +1747,221 @@ function showExaminerChatToast(msg) {
 function escapeHtml(str) {
   if (!str) return '';
   return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
+// Function purpose: Initializes the vector-backed Diagram Whiteboard tab for drawing diagrams submitted with answers.
+function setupDiagramWhiteboard() {
+  const canvas = document.getElementById('diagramCanvas');
+  const wrap = document.getElementById('wbCanvasWrap');
+  if (!canvas || !wrap) return null;
+
+  const ctx = canvas.getContext('2d');
+  const strokeCountEl = document.getElementById('wbStrokeCount');
+  const boardStatusDot = document.getElementById('boardStatusDot');
+  const widthSelect = document.getElementById('wbStrokeWidth');
+  const undoBtn = document.getElementById('wbUndoBtn');
+  const clearBtn = document.getElementById('wbClearBtn');
+
+  let currentTool = 'pen';
+  let currentColor = '#141518';
+  let currentWidth = 3.5;
+  let isDrawing = false;
+  let activeStroke = null;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const storageKey = () => `integrityflow_wb_${sessionInfo?.sessionId || 'draft'}`;
+
+  const updateMeta = () => {
+    const count = whiteboardStrokes.length;
+    if (strokeCountEl) strokeCountEl.textContent = `${count} stroke${count === 1 ? '' : 's'}`;
+    if (boardStatusDot) boardStatusDot.style.display = count > 0 ? 'inline-block' : 'none';
+    try {
+      localStorage.setItem(storageKey(), JSON.stringify(whiteboardStrokes));
+    } catch (_) {}
+  };
+
+  // Restore saved whiteboard draft if present
+  try {
+    const saved = localStorage.getItem(storageKey());
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) whiteboardStrokes = parsed;
+    }
+  } catch (_) {}
+
+  const drawStroke = (targetCtx, stroke, w, h) => {
+    if (!stroke || !stroke.points || stroke.points.length === 0) return;
+    targetCtx.save();
+    targetCtx.lineCap = 'round';
+    targetCtx.lineJoin = 'round';
+    targetCtx.lineWidth = stroke.tool === 'eraser' ? stroke.width * 4 : stroke.width;
+    targetCtx.strokeStyle = stroke.tool === 'eraser' ? '#FFFFFF' : stroke.color;
+
+    const pts = stroke.points.map(([nx, ny]) => [nx * w, ny * h]);
+    const [x0, y0] = pts[0];
+    const [x1, y1] = pts[pts.length - 1];
+
+    targetCtx.beginPath();
+    if (stroke.tool === 'pen' || stroke.tool === 'eraser') {
+      targetCtx.moveTo(x0, y0);
+      for (let i = 1; i < pts.length; i++) {
+        targetCtx.lineTo(pts[i][0], pts[i][1]);
+      }
+      if (pts.length === 1) targetCtx.lineTo(x0 + 0.1, y0 + 0.1);
+      targetCtx.stroke();
+    } else if (stroke.tool === 'line') {
+      targetCtx.moveTo(x0, y0);
+      targetCtx.lineTo(x1, y1);
+      targetCtx.stroke();
+    } else if (stroke.tool === 'arrow') {
+      targetCtx.moveTo(x0, y0);
+      targetCtx.lineTo(x1, y1);
+      targetCtx.stroke();
+      const angle = Math.atan2(y1 - y0, x1 - x0);
+      const headLen = Math.max(10, stroke.width * 3.5);
+      targetCtx.beginPath();
+      targetCtx.moveTo(x1, y1);
+      targetCtx.lineTo(x1 - headLen * Math.cos(angle - Math.PI / 6), y1 - headLen * Math.sin(angle - Math.PI / 6));
+      targetCtx.moveTo(x1, y1);
+      targetCtx.lineTo(x1 - headLen * Math.cos(angle + Math.PI / 6), y1 - headLen * Math.sin(angle + Math.PI / 6));
+      targetCtx.stroke();
+    } else if (stroke.tool === 'rect') {
+      targetCtx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    } else if (stroke.tool === 'ellipse') {
+      const cx = (x0 + x1) / 2;
+      const cy = (y0 + y1) / 2;
+      const rx = Math.abs(x1 - x0) / 2;
+      const ry = Math.abs(y1 - y0) / 2;
+      targetCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
+  };
+
+  const redraw = () => {
+    const cssW = canvas.width / dpr;
+    const cssH = canvas.height / dpr;
+    if (!cssW || !cssH) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    for (const stroke of whiteboardStrokes) {
+      drawStroke(ctx, stroke, cssW, cssH);
+    }
+    if (activeStroke) {
+      drawStroke(ctx, activeStroke, cssW, cssH);
+    }
+  };
+
+  const resizeAndRedraw = () => {
+    const rect = wrap.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    redraw();
+  };
+
+  const getNormPoint = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / (rect.width || 1)));
+    const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / (rect.height || 1)));
+    return [x, y];
+  };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (isSubmitted) return;
+    canvas.setPointerCapture?.(e.pointerId);
+    isDrawing = true;
+    const pt = getNormPoint(e);
+    activeStroke = { tool: currentTool, color: currentColor, width: currentWidth, points: [pt] };
+    redraw();
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!isDrawing || !activeStroke) return;
+    const pt = getNormPoint(e);
+    if (currentTool === 'pen' || currentTool === 'eraser') {
+      activeStroke.points.push(pt);
+    } else {
+      activeStroke.points = [activeStroke.points[0], pt];
+    }
+    redraw();
+  });
+
+  const finishStroke = () => {
+    if (!isDrawing || !activeStroke) return;
+    isDrawing = false;
+    whiteboardStrokes.push(activeStroke);
+    activeStroke = null;
+    redraw();
+    updateMeta();
+  };
+
+  canvas.addEventListener('pointerup', finishStroke);
+  canvas.addEventListener('pointercancel', finishStroke);
+
+  document.querySelectorAll('[data-wb-tool]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentTool = btn.getAttribute('data-wb-tool');
+      document.querySelectorAll('[data-wb-tool]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.querySelectorAll('[data-wb-color]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentColor = btn.getAttribute('data-wb-color');
+      document.querySelectorAll('[data-wb-color]').forEach(b => b.classList.toggle('active', b === btn));
+      if (currentTool === 'eraser') {
+        currentTool = 'pen';
+        document.querySelectorAll('[data-wb-tool]').forEach(b => b.classList.toggle('active', b.getAttribute('data-wb-tool') === 'pen'));
+      }
+    });
+  });
+
+  if (widthSelect) {
+    widthSelect.addEventListener('change', () => {
+      currentWidth = parseFloat(widthSelect.value) || 3.5;
+    });
+  }
+
+  if (undoBtn) {
+    undoBtn.addEventListener('click', () => {
+      if (whiteboardStrokes.length > 0) {
+        whiteboardStrokes.pop();
+        redraw();
+        updateMeta();
+      }
+    });
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      if (whiteboardStrokes.length > 0) {
+        whiteboardStrokes = [];
+        redraw();
+        updateMeta();
+      }
+    });
+  }
+
+  window.addEventListener('resize', resizeAndRedraw);
+  updateMeta();
+
+  const exportPngBlob = () => new Promise((resolve) => {
+    if (whiteboardStrokes.length === 0) return resolve(null);
+    const outW = 1400;
+    const outH = 900;
+    const off = document.createElement('canvas');
+    off.width = outW;
+    off.height = outH;
+    const octx = off.getContext('2d');
+    octx.fillStyle = '#FFFFFF';
+    octx.fillRect(0, 0, outW, outH);
+    for (const stroke of whiteboardStrokes) {
+      drawStroke(octx, stroke, outW, outH);
+    }
+    off.toBlob((blob) => resolve(blob || null), 'image/png');
+  });
+
+  return { resizeAndRedraw, exportPngBlob };
 }

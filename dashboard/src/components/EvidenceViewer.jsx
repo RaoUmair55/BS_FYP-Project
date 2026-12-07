@@ -906,6 +906,39 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
                                             </div>
                                         )}
 
+                                        {/* 1B. Whiteboard Diagram Card */}
+                                        {sub.diagramPath && (
+                                            <div style={{
+                                                background: 'var(--bg-surface)',
+                                                border: '1px solid var(--border-color)',
+                                                borderRadius: '8px',
+                                                padding: '12px 14px'
+                                            }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', gap: '10px', flexWrap: 'wrap' }}>
+                                                    <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-main)' }}>
+                                                        Submitted Diagram Whiteboard
+                                                    </div>
+                                                    <a
+                                                        href={assetUrl(sub.diagramPath.startsWith('http') ? sub.diagramPath : `${API_BASE_URL}${sub.diagramPath}`)}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="md-btn md-btn-sm md-btn-outlined"
+                                                        style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', textDecoration: 'none' }}
+                                                    >
+                                                        <ExternalLink size={13} />
+                                                        <span>Open Full Size</span>
+                                                    </a>
+                                                </div>
+                                                <div style={{ background: '#FFFFFF', borderRadius: '6px', border: '1px solid var(--border-color)', padding: '8px', textAlign: 'center' }}>
+                                                    <img
+                                                        src={assetUrl(sub.diagramPath.startsWith('http') ? sub.diagramPath : `${API_BASE_URL}${sub.diagramPath}`)}
+                                                        alt="Candidate Whiteboard Diagram"
+                                                        style={{ maxWidth: '100%', maxHeight: '340px', objectFit: 'contain', display: 'block', margin: '0 auto', borderRadius: '4px' }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+
                                         {/* 2. Attached File Card */}
                                         {(sub.filePath || sub.filename) && (
                                             <div style={{ 

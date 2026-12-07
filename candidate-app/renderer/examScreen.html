@@ -926,6 +926,11 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
           <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
           <span>Attach Answer File</span>
         </button>
+        <button id="tabBoardBtn" class="tab-btn">
+          <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="14" x="3" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m8 11 3-3 2 2 3-3"/></svg>
+          <span>Diagram Board</span>
+          <span id="boardStatusDot" class="wb-status-dot" style="display: none;" title="Diagram ready to submit"></span>
+        </button>
       </div>
 
       <!-- Main Answer Area (Active during exam) -->
@@ -961,6 +966,45 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
               </div>
             </div>
             <button id="removeFileBtn" class="btn-remove-file">Remove</button>
+          </div>
+        </div>
+
+        <!-- Tab 3: Diagram Whiteboard -->
+        <div id="tabBoardContent" class="tab-content" style="padding: 12px; gap: 10px;">
+          <div class="wb-toolbar" role="toolbar" aria-label="Diagram drawing tools">
+            <div class="wb-tool-group">
+              <button type="button" class="wb-tool-btn active" data-wb-tool="pen" title="Freehand Pen">Pen</button>
+              <button type="button" class="wb-tool-btn" data-wb-tool="line" title="Straight Line">Line</button>
+              <button type="button" class="wb-tool-btn" data-wb-tool="arrow" title="Arrow">Arrow</button>
+              <button type="button" class="wb-tool-btn" data-wb-tool="rect" title="Rectangle">Box</button>
+              <button type="button" class="wb-tool-btn" data-wb-tool="ellipse" title="Circle / Ellipse">Circle</button>
+              <button type="button" class="wb-tool-btn" data-wb-tool="eraser" title="Eraser">Eraser</button>
+            </div>
+            <div class="wb-tool-group">
+              <button type="button" class="wb-color-btn active" data-wb-color="#141518" style="background:#141518;" title="Black"></button>
+              <button type="button" class="wb-color-btn" data-wb-color="#1F51D6" style="background:#1F51D6;" title="Cobalt Blue"></button>
+              <button type="button" class="wb-color-btn" data-wb-color="#C52828" style="background:#C52828;" title="Crimson"></button>
+              <button type="button" class="wb-color-btn" data-wb-color="#15803D" style="background:#15803D;" title="Green"></button>
+              <button type="button" class="wb-color-btn" data-wb-color="#B45309" style="background:#B45309;" title="Amber"></button>
+            </div>
+            <div class="wb-tool-group">
+              <select id="wbStrokeWidth" class="wb-select" title="Stroke thickness" aria-label="Stroke thickness">
+                <option value="2">Thin</option>
+                <option value="3.5" selected>Medium</option>
+                <option value="6">Bold</option>
+              </select>
+              <button type="button" id="wbUndoBtn" class="wb-tool-btn" title="Undo last stroke">Undo</button>
+              <button type="button" id="wbClearBtn" class="wb-tool-btn wb-clear-btn" title="Clear board">Clear</button>
+            </div>
+          </div>
+
+          <div class="wb-canvas-wrap" id="wbCanvasWrap">
+            <canvas id="diagramCanvas"></canvas>
+          </div>
+
+          <div class="editor-meta">
+            <span id="wbStatusText">Draw diagrams, flowcharts, or equations — automatically included with your submission.</span>
+            <span id="wbStrokeCount">0 strokes</span>
           </div>
         </div>
 
@@ -1000,6 +1044,7 @@ Connection: examScreen.js supplies exam data and interactions; shared styles com
       <div id="modalSummary" class="modal-summary">
         <div><strong>Typed Answer:</strong> <span id="summaryWords">0 words</span></div>
         <div style="margin-top: 4px;"><strong>Attached File:</strong> <span id="summaryFile">None</span></div>
+        <div style="margin-top: 4px;"><strong>Diagram Whiteboard:</strong> <span id="summaryDiagram">None</span></div>
       </div>
       <div class="modal-actions">
         <button id="cancelSubmitBtn" class="btn-secondary">Cancel</button>
