@@ -556,15 +556,18 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                         <div className="sidebar-section-label">TEACHING</div>
                         <nav className="sidebar-nav-list" aria-label="Teaching Navigation">
                             {(() => {
-                                const isDashboardActive = activeTab === 'monitoring' && rightPanelView !== 'grid' && rightPanelView !== 'chat' && rightPanelView !== 'priority';
+                                const isDashboardActive = activeTab === 'monitoring' && (
+                                    activeExams.length === 0 ||
+                                    (rightPanelView !== 'grid' && rightPanelView !== 'chat' && rightPanelView !== 'priority')
+                                );
                                 return (
                                     <button
                                         className={`sidebar-nav-pill ${isDashboardActive ? 'active' : ''}`}
-                                        title="Dashboard & Live Desk"
+                                        title={activeExams.length > 0 ? 'Live Exam Overview & Feed' : 'Examiner Dashboard'}
                                         onClick={() => {
                                             setSelectedSummaryExamId(null);
                                             setActiveTab('monitoring');
-                                            if (rightPanelView === 'grid' || rightPanelView === 'chat') setRightPanelView('priority');
+                                            if (activeExams.length > 0) setRightPanelView('feed');
                                             setMobileMenuOpen(false);
                                         }}
                                     >
@@ -619,80 +622,82 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                         </nav>
                     </div>
 
-                    <div className="sidebar-nav-group">
-                        <div className="sidebar-section-label">PROCTORING</div>
-                        <nav className="sidebar-nav-list" aria-label="Proctoring Navigation">
-                            <button
-                                className={`sidebar-nav-pill ${activeTab === 'monitoring' && rightPanelView === 'grid' ? 'active' : ''}`}
-                                title="Live Monitoring Grid"
-                                onClick={() => {
-                                    setSelectedSummaryExamId(null);
-                                    setActiveTab('monitoring');
-                                    setRightPanelView('grid');
-                                    setMobileMenuOpen(false);
-                                }}
-                            >
-                                <div className="sidebar-nav-pill-left">
-                                    <span className="sidebar-nav-icon-well">
-                                        <Monitor size={16} strokeWidth={activeTab === 'monitoring' && rightPanelView === 'grid' ? 2.15 : 1.65} />
-                                    </span>
-                                    <span className="sidebar-nav-label">Live Monitoring</span>
-                                </div>
-                                {liveSessionsList.length > 0 && (
-                                    <span className="sidebar-badge-neutral tabular-nums">
-                                        {liveSessionsList.length}
-                                    </span>
-                                )}
-                            </button>
+                    {activeExams.length > 0 && (
+                        <div className="sidebar-nav-group">
+                            <div className="sidebar-section-label">LIVE PROCTORING</div>
+                            <nav className="sidebar-nav-list" aria-label="Proctoring Navigation">
+                                <button
+                                    className={`sidebar-nav-pill ${activeTab === 'monitoring' && rightPanelView === 'grid' ? 'active' : ''}`}
+                                    title="Live Monitoring Grid"
+                                    onClick={() => {
+                                        setSelectedSummaryExamId(null);
+                                        setActiveTab('monitoring');
+                                        setRightPanelView('grid');
+                                        setMobileMenuOpen(false);
+                                    }}
+                                >
+                                    <div className="sidebar-nav-pill-left">
+                                        <span className="sidebar-nav-icon-well">
+                                            <Monitor size={16} strokeWidth={activeTab === 'monitoring' && rightPanelView === 'grid' ? 2.15 : 1.65} />
+                                        </span>
+                                        <span className="sidebar-nav-label">Live Monitoring</span>
+                                    </div>
+                                    {liveSessionsList.length > 0 && (
+                                        <span className="sidebar-badge-neutral tabular-nums">
+                                            {liveSessionsList.length}
+                                        </span>
+                                    )}
+                                </button>
 
-                            <button
-                                className={`sidebar-nav-pill ${activeTab === 'monitoring' && rightPanelView === 'priority' ? 'active' : ''}`}
-                                title="Incident Center (Priority Alerts)"
-                                onClick={() => {
-                                    setSelectedSummaryExamId(null);
-                                    setActiveTab('monitoring');
-                                    setRightPanelView('priority');
-                                    setMobileMenuOpen(false);
-                                }}
-                            >
-                                <div className="sidebar-nav-pill-left">
-                                    <span className="sidebar-nav-icon-well">
-                                        <Flag size={16} strokeWidth={activeTab === 'monitoring' && rightPanelView === 'priority' ? 2.15 : 1.65} />
-                                    </span>
-                                    <span className="sidebar-nav-label">Incident Center</span>
-                                </div>
-                                {highAlertCount > 0 && (
-                                    <span className="nav-alert-count tabular-nums" aria-label={`${highAlertCount} high-priority alerts`}>
-                                        {highAlertCount > 99 ? '99+' : highAlertCount}
-                                    </span>
-                                )}
-                            </button>
+                                <button
+                                    className={`sidebar-nav-pill ${activeTab === 'monitoring' && rightPanelView === 'priority' ? 'active' : ''}`}
+                                    title="Incident Center (Priority Alerts)"
+                                    onClick={() => {
+                                        setSelectedSummaryExamId(null);
+                                        setActiveTab('monitoring');
+                                        setRightPanelView('priority');
+                                        setMobileMenuOpen(false);
+                                    }}
+                                >
+                                    <div className="sidebar-nav-pill-left">
+                                        <span className="sidebar-nav-icon-well">
+                                            <Flag size={16} strokeWidth={activeTab === 'monitoring' && rightPanelView === 'priority' ? 2.15 : 1.65} />
+                                        </span>
+                                        <span className="sidebar-nav-label">Incident Center</span>
+                                    </div>
+                                    {highAlertCount > 0 && (
+                                        <span className="nav-alert-count tabular-nums" aria-label={`${highAlertCount} high-priority alerts`}>
+                                            {highAlertCount > 99 ? '99+' : highAlertCount}
+                                        </span>
+                                    )}
+                                </button>
 
-                            <button
-                                className={`sidebar-nav-pill ${activeTab === 'monitoring' && rightPanelView === 'chat' ? 'active' : ''}`}
-                                title="Candidate Exam Chat"
-                                onClick={() => {
-                                    setSelectedSummaryExamId(null);
-                                    setActiveTab('monitoring');
-                                    setRightPanelView('chat');
-                                    setUnreadChatCount(0);
-                                    setMobileMenuOpen(false);
-                                }}
-                            >
-                                <div className="sidebar-nav-pill-left">
-                                    <span className="sidebar-nav-icon-well">
-                                        <MessageSquare size={16} strokeWidth={activeTab === 'monitoring' && rightPanelView === 'chat' ? 2.15 : 1.65} />
-                                    </span>
-                                    <span className="sidebar-nav-label">Exam Chat</span>
-                                </div>
-                                {unreadChatCount > 0 && (
-                                    <span className="nav-alert-count tabular-nums" style={{ background: 'var(--primary)' }}>
-                                        {unreadChatCount > 99 ? '99+' : unreadChatCount}
-                                    </span>
-                                )}
-                            </button>
-                        </nav>
-                    </div>
+                                <button
+                                    className={`sidebar-nav-pill ${activeTab === 'monitoring' && rightPanelView === 'chat' ? 'active' : ''}`}
+                                    title="Candidate Exam Chat"
+                                    onClick={() => {
+                                        setSelectedSummaryExamId(null);
+                                        setActiveTab('monitoring');
+                                        setRightPanelView('chat');
+                                        setUnreadChatCount(0);
+                                        setMobileMenuOpen(false);
+                                    }}
+                                >
+                                    <div className="sidebar-nav-pill-left">
+                                        <span className="sidebar-nav-icon-well">
+                                            <MessageSquare size={16} strokeWidth={activeTab === 'monitoring' && rightPanelView === 'chat' ? 2.15 : 1.65} />
+                                        </span>
+                                        <span className="sidebar-nav-label">Exam Chat</span>
+                                    </div>
+                                    {unreadChatCount > 0 && (
+                                        <span className="nav-alert-count tabular-nums" style={{ background: 'var(--primary)' }}>
+                                            {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                                        </span>
+                                    )}
+                                </button>
+                            </nav>
+                        </div>
+                    )}
 
                     {teacher?.role === 'admin' && (
                         <div className="sidebar-nav-group">
@@ -1270,15 +1275,59 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                         </main>
                     ) : activeExams.length === 0 ? (
                         <main className="elevated-content-card live-empty-main">
-                            <section className="live-empty-state" aria-labelledby="live-empty-title">
-                                <div className="live-empty-orbit" aria-hidden="true"><span /><Radio size={28} /></div>
-                                <span className="live-empty-kicker">LIVE OPERATIONS</span>
-                                <h2 id="live-empty-title">Your monitoring desk is clear</h2>
-                                <p>No exams are active right now. Create or activate an exam to bring candidates, alerts, and evidence into this view.</p>
-                                <button className="solid-primary-btn pill-btn" onClick={() => setActiveTab('exams')}>
-                                    <ClipboardList size={17} /> Go to Exams
-                                </button>
-                                <div className="live-empty-footer"><span className="status-dot connected" /> Ready when your next exam begins</div>
+                            <section className="live-empty-state" aria-labelledby="live-empty-title" style={{ maxWidth: '720px' }}>
+                                <div className="live-empty-orbit" aria-hidden="true"><span /><Radio size={26} /></div>
+                                <span className="live-empty-kicker">EXAMINER WORKSPACE · STANDBY</span>
+                                <h2 id="live-empty-title">No live exam is running right now</h2>
+                                <p>Create or activate an exam to unlock Live Monitoring, Incident Center, and Candidate Exam Chat in the sidebar.</p>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', marginTop: '4px' }}>
+                                    <button className="solid-primary-btn pill-btn" onClick={() => setActiveTab('exams')}>
+                                        <ClipboardList size={16} /> Create or Manage Exams
+                                    </button>
+                                    <button
+                                        className="md-btn md-btn-outlined"
+                                        style={{ borderRadius: '9999px', padding: '10px 18px', fontSize: '13.5px', fontWeight: 600 }}
+                                        onClick={() => setActiveTab('history')}
+                                    >
+                                        <FileBarChart2 size={16} /> View Past Reports
+                                    </button>
+                                </div>
+
+                                <div style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                                    gap: '12px',
+                                    width: '100%',
+                                    marginTop: '24px',
+                                    textAlign: 'left'
+                                }}>
+                                    <div style={{ padding: '14px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-surface)' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', color: 'var(--text-main)', marginBottom: '4px' }}>
+                                            <Monitor size={15} color="var(--primary)" /> Live Monitoring
+                                        </div>
+                                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.45 }}>
+                                            Candidate webcam grid, identity verification, and connection health.
+                                        </div>
+                                    </div>
+                                    <div style={{ padding: '14px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-surface)' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', color: 'var(--text-main)', marginBottom: '4px' }}>
+                                            <Flag size={15} color="var(--warning)" /> Incident Center
+                                        </div>
+                                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.45 }}>
+                                            Priority violation queue, side-camera alerts, and evidence review.
+                                        </div>
+                                    </div>
+                                    <div style={{ padding: '14px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-surface)' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', color: 'var(--text-main)', marginBottom: '4px' }}>
+                                            <MessageSquare size={15} color="var(--success)" /> Exam Chat
+                                        </div>
+                                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.45 }}>
+                                            Two-way candidate inquiries and instant exam-wide broadcasts.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="live-empty-footer" style={{ marginTop: '20px' }}><span className="status-dot connected" /> Live proctoring tools appear automatically once an exam is active</div>
                             </section>
                         </main>
                     ) : (
