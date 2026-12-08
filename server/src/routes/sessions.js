@@ -136,6 +136,16 @@ router.post('/', async (req, res) => {
                 });
             }
 
+            if (exam.restrictToAllowedStudents && Array.isArray(exam.allowedRollNumbers) && exam.allowedRollNumbers.length > 0) {
+                const normalizedRoll = trimmedRoll.toUpperCase();
+                const isAllowed = exam.allowedRollNumbers.some(r => String(r || '').trim().toUpperCase() === normalizedRoll);
+                if (!isAllowed) {
+                    return res.status(403).json({
+                        error: `Roll number "${trimmedRoll}" is not on the allowed student list for "${inputCode}". Please contact your examiner.`
+                    });
+                }
+            }
+
             examDuration = exam.durationMinutes || 60;
             examExtra = exam.extraMinutes || 0;
 

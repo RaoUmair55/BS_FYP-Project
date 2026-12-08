@@ -107,6 +107,30 @@ router.post('/', requireAuth, handleUpload, async (req, res) => {
             }
         }
 
+        let parsedAllowedRolls = [];
+        const restrictToAllowedStudents =
+            req.body.restrictToAllowedStudents === true || req.body.restrictToAllowedStudents === 'true';
+        if (req.body.allowedRollNumbers) {
+            try {
+                const rawList = typeof req.body.allowedRollNumbers === 'string'
+                    ? JSON.parse(req.body.allowedRollNumbers)
+                    : req.body.allowedRollNumbers;
+                if (!Array.isArray(rawList)) {
+                    return res.status(400).json({ error: 'allowedRollNumbers must be an array' });
+                }
+                parsedAllowedRolls = [...new Set(
+                    rawList
+                        .map(r => String(r || '').trim().toUpperCase())
+                        .filter(r => r.length >= 2 && r.length <= 35)
+                )].slice(0, 1000);
+            } catch (e) {
+                return res.status(400).json({ error: 'Invalid allowedRollNumbers JSON' });
+            }
+        }
+        if (restrictToAllowedStudents && parsedAllowedRolls.length === 0) {
+            return res.status(400).json({ error: 'Please add at least one allowed roll number, or switch access to Everyone.' });
+        }
+
         let paperPath = null;
         let paperFilename = null;
         if (req.file) {
@@ -141,6 +165,8 @@ router.post('/', requireAuth, handleUpload, async (req, res) => {
                 autoTerminateRiskScore: parsedRules.autoTerminateRiskScore !== undefined ? Number(parsedRules.autoTerminateRiskScore) : 80
             },
             allowedApplications: Array.isArray(parsedAllowedApps) ? parsedAllowedApps : [],
+            restrictToAllowedStudents,
+            allowedRollNumbers: restrictToAllowedStudents ? parsedAllowedRolls : [],
             paperPath,
             paperFilename,
             createdAt: new Date(),

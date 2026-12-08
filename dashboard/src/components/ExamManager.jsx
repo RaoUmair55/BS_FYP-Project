@@ -78,7 +78,37 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
     const [customAppExe, setCustomAppExe] = useState('');
 
     const [paperFile, setPaperFile] = useState(null);
+    const [restrictToAllowedStudents, setRestrictToAllowedStudents] = useState(false);
+    const [allowedRollNumbersText, setAllowedRollNumbersText] = useState('');
     const [formError, setFormError] = useState(null);
+
+    const parseRollNumbers = (text) => {
+        return [...new Set(
+            String(text || '')
+                .split(/[\r\n,;]+/)
+                .map(s => s.trim().toUpperCase())
+                .filter(s => s.length >= 2 && s.length <= 35 && !/^(ROLL|ROLL\s*NO|ROLL\s*NUMBER|REG|ID)$/i.test(s))
+        )];
+    };
+
+    const handleRosterCsvImport = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const content = String(reader.result || '');
+            // Support single-column CSV/TXT or multi-column CSV (extracts first column per line if commas exist)
+            const lines = content.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+            const extracted = lines.flatMap(line => {
+                const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                return cols.length > 1 ? [cols[0]] : cols;
+            });
+            const merged = parseRollNumbers([allowedRollNumbersText, ...extracted].join('\n'));
+            setAllowedRollNumbersText(merged.join('\n'));
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+    };
 
     const togglePresetApp = (preset) => {
         setAllowedApps(prev => {
@@ -196,6 +226,16 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
             if (paperFile) {
                 formData.append('paper', paperFile);
             }
+            formData.append('restrictToAllowedStudents', String(restrictToAllowedStudents));
+            if (restrictToAllowedStudents) {
+                const rolls = parseRollNumbers(allowedRollNumbersText);
+                if (rolls.length === 0) {
+                    setFormError('Please enter or import at least one allowed roll number, or allow Everyone.');
+                    setCreating(false);
+                    return;
+                }
+                formData.append('allowedRollNumbers', JSON.stringify(rolls));
+            }
 
             formData.append('allowedApplications', JSON.stringify(allowedApps));
 
@@ -218,6 +258,8 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
             setExamType('online');
             setRequireSecondaryCamera(false);
             setPaperFile(null);
+            setRestrictToAllowedStudents(false);
+            setAllowedRollNumbersText('');
             setAllowedApps([]);
             setPermittedFiles('');
             setCustomAppName('');
@@ -436,6 +478,11 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                         {exam.status === 'scheduled' && exam.scheduledStartAt && (
                                             <span className="md-badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', fontWeight: 600, fontSize: '11px', padding: '2px 8px' }}>
                                                 Starts {new Date(exam.scheduledStartAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                            </span>
+                                        )}
+                                        {exam.restrictToAllowedStudents && (
+                                            <span className="md-badge" style={{ background: 'var(--bg-muted)', color: 'var(--text-main)', fontWeight: 600, fontSize: '11px', padding: '2px 8px' }}>
+                                                Roster ({(exam.allowedRollNumbers || []).length})
                                             </span>
                                         )}
                                         {isLive && exam.paperPath && !exam.paperReleased && (
@@ -776,6 +823,68 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                             accept=".pdf,.docx,.doc"
                                             onChange={(e) => setPaperFile(e.target.files[0] || null)}
                                         />
+                                    </div>
+
+                                    <div className="md-form-group" style={{ marginBottom: 0 }}>
+                                        <label>Candidate Access</label>
+                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                                            <button
+                                                type="button"
+                                                onClick={() => setRestrictToAllowedStudents(false)}
+                                                style={{
+                                                    padding: '9px 12px',
+                                                    borderRadius: '8px',
+                                                    fontSize: '12.5px',
+                                                    fontWeight: 600,
+                                                    cursor: 'pointer',
+                                                    textAlign: 'left',
+                                                    border: !restrictToAllowedStudents ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
+                                                    background: !restrictToAllowedStudents ? 'var(--primary-soft)' : 'var(--bg-card)',
+                                                    color: !restrictToAllowedStudents ? 'var(--primary)' : 'var(--text-main)'
+                                                }}
+                                            >
+                                                Everyone with Exam Code
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setRestrictToAllowedStudents(true)}
+                                                style={{
+                                                    padding: '9px 12px',
+                                                    borderRadius: '8px',
+                                                    fontSize: '12.5px',
+                                                    fontWeight: 600,
+                                                    cursor: 'pointer',
+                                                    textAlign: 'left',
+                                                    border: restrictToAllowedStudents ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
+                                                    background: restrictToAllowedStudents ? 'var(--primary-soft)' : 'var(--bg-card)',
+                                                    color: restrictToAllowedStudents ? 'var(--primary)' : 'var(--text-main)'
+                                                }}
+                                            >
+                                                Allowed Roll Numbers Only
+                                            </button>
+                                        </div>
+
+                                        {restrictToAllowedStudents && (
+                                            <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                                                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                                                        Paste roll numbers (one per line or comma-separated) · <strong>{parseRollNumbers(allowedRollNumbersText).length}</strong> loaded
+                                                    </span>
+                                                    <label className="md-btn md-btn-outlined md-btn-sm" style={{ cursor: 'pointer', fontSize: '11.5px', padding: '4px 10px' }}>
+                                                        Import CSV / TXT
+                                                        <input type="file" accept=".csv,.txt" onChange={handleRosterCsvImport} style={{ display: 'none' }} />
+                                                    </label>
+                                                </div>
+                                                <textarea
+                                                    className="md-input"
+                                                    rows={3}
+                                                    placeholder={"233163\n233164\nFA22-BCS-042"}
+                                                    value={allowedRollNumbersText}
+                                                    onChange={(e) => setAllowedRollNumbersText(e.target.value)}
+                                                    style={{ fontFamily: 'monospace', fontSize: '12.5px', resize: 'vertical' }}
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 

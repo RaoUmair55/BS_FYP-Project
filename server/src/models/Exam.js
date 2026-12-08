@@ -39,6 +39,8 @@ const examSchema = new mongoose.Schema({
         executable: { type: String, required: true },
         category: { type: String, default: 'General' }
     }],
+    restrictToAllowedStudents: { type: Boolean, default: false },
+    allowedRollNumbers: { type: [String], default: [] },
     createdAt: { type: Date, default: Date.now }
 });
 
