@@ -27,26 +27,31 @@
 
       <div class="dnd-guide-card">
         <div class="dnd-header">
-          <span class="dnd-icon">🌙</span>
           <strong>Turn on Do Not Disturb (DND)</strong>
         </div>
-        <p class="dnd-desc">Incoming phone calls or notifications will minimize your camera during the exam.</p>
+        <p class="dnd-desc">Incoming phone calls or notifications will pause your camera during the exam.</p>
         <div class="dnd-tips">
-          <div class="dnd-tip-item">🍎 <strong>iPhone:</strong> Swipe down top-right ➔ tap <em>Focus (Do Not Disturb)</em></div>
-          <div class="dnd-tip-item">🤖 <strong>Android:</strong> Swipe down top bar ➔ tap <em>Do Not Disturb</em></div>
+          <div class="dnd-tip-item"><strong>iPhone:</strong> Swipe down top-right &rarr; tap <em>Focus (Do Not Disturb)</em></div>
+          <div class="dnd-tip-item"><strong>Android:</strong> Swipe down top bar &rarr; tap <em>Do Not Disturb</em></div>
         </div>
       </div>
 
-      <p class="privacy-note">🔒 Setup preview passes temporarily to your laptop only and is never stored. The examiner only receives snapshots if a violation occurs.</p>
+      <p class="privacy-note">Setup preview passes temporarily to your laptop only and is never stored. The examiner only receives snapshots if a violation occurs.</p>
     </section>
 
     <button id="start" type="button">Start Side Camera</button>
     <p id="message" role="status" aria-live="polite">Tap Start to allow camera &amp; motion access.</p>
 
     <section id="monitor" hidden>
-      <p class="banner">Keep this page open • Do not touch the phone</p>
+      <p class="banner">Keep this page open &bull; Do not touch the phone once verified</p>
+      <div class="camera-controls-row">
+        <button id="btn-flip-camera" type="button" class="flip-camera-btn">Switch to Front Camera (Easier Setup)</button>
+      </div>
       <div class="video-container">
-        <video id="camera" autoplay muted playsinline aria-label="Rear camera setup view"></video>
+        <video id="camera" autoplay muted playsinline aria-label="Side camera setup view"></video>
+        <div id="framing-guide-overlay" class="framing-guide-overlay" aria-hidden="true">
+          <span class="framing-guide-tag">Keep Head + Laptop inside frame</span>
+        </div>
         <div id="hold-progress-container" class="hold-progress-container" hidden>
           <div id="hold-progress-bar" class="hold-progress-bar"></div>
         </div>

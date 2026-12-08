@@ -5,7 +5,7 @@ import { orientationDistance, tiltDistance, evaluatePersonFraming, placementCrit
 const PREVIEW_MS = 500, DETECTION_MS = 1000, HEARTBEAT_MS = 5000;
 const PREVIEW_WIDTH = 480, JPEG_QUALITY = 0.5, MAX_PREVIEW_BYTES = 60 * 1024;
 const MIN_LUMINANCE = 35, DARK_LUMINANCE = 24, FLAT_CONTRAST = 15, BLUR_SHARPNESS = 4.5, BLUR_MAX_CONTRAST = 28, STEADY_DEGREES = 5, PLACEMENT_MS = 3000;
-const HOLD_GRACE_MISSES = 1, WORKSTATION_ASSIST_DELAY_MS = 12000;
+const HOLD_GRACE_MISSES = 1, WORKSTATION_ASSIST_DELAY_MS = 5000;
 const MOVED_DEGREES = 10, MOVED_MS = 3000, MOVED_COOLDOWN_MS = 60000, OBSTRUCTED_MS = 5000;
 const DETECTION_CONFIDENCE = 0.28, SENSOR_MAX_AGE_MS = 12000;
 const AI_MONITOR_MS = 2500, AI_CONFIRM_CHECKS = 2, ABSENT_CONFIRM_CHECKS = 2, AI_COOLDOWN_MS = 60000;
@@ -21,6 +21,9 @@ const motionFallbackBox = document.getElementById('motion-fallback-box');
 const fixedStandBtn = document.getElementById('btn-fixed-stand');
 const workstationFallbackBox = document.getElementById('workstation-fallback-box');
 const confirmWorkstationBtn = document.getElementById('btn-confirm-workstation');
+const flipCameraBtn = document.getElementById('btn-flip-camera');
+const framingGuideOverlay = document.getElementById('framing-guide-overlay');
+let activeFacingMode = 'environment';
 
 let socket, stream, detector, wakeLock, token, sessionId, orientation = null, orientationAt = 0;
 let baseline = null, verified = false, lastLuminance = 0, lastContrast = 50, lastSharpness = 20, holdSince = null, holdMisses = 0, samples = [];
@@ -223,6 +226,8 @@ function commitVerification() {
         if (!result?.verified) return;
         pendingVerification = false; verified = true; saveState();
         if (holdProgressContainer) holdProgressContainer.hidden = true;
+        if (flipCameraBtn) flipCameraBtn.hidden = true;
+        if (framingGuideOverlay) framingGuideOverlay.hidden = true;
         if (motionFallbackBox) motionFallbackBox.hidden = true;
         if (workstationFallbackBox) workstationFallbackBox.hidden = true;
         lastSetupDetections = [];
@@ -512,7 +517,7 @@ button.addEventListener('click', async () => {
     
     const cameraRequest = navigator.mediaDevices?.getUserMedia({
         video: {
-            facingMode: { ideal: 'environment' },
+            facingMode: { ideal: activeFacingMode },
             width: { ideal: 1280 },
             height: { ideal: 720 },
             aspectRatio: { ideal: 16 / 9 }
@@ -659,6 +664,34 @@ window.addEventListener('devicemotion', event => {
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') { acquireWakeLock(); heartbeat(); }
 });
+
+if (flipCameraBtn) {
+    flipCameraBtn.addEventListener('click', async () => {
+        if (verified || !running) return;
+        const nextMode = activeFacingMode === 'environment' ? 'user' : 'environment';
+        flipCameraBtn.disabled = true;
+        try {
+            const newStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: nextMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                audio: false
+            });
+            stream?.getTracks().forEach(t => t.stop());
+            stream = newStream;
+            activeFacingMode = nextMode;
+            video.srcObject = stream;
+            await video.play();
+            holdSince = null;
+            holdMisses = 0;
+            flipCameraBtn.textContent = activeFacingMode === 'user'
+                ? 'Switch to Rear Camera'
+                : 'Switch to Front Camera (Easier Setup)';
+        } catch (err) {
+            message.textContent = 'Could not switch camera on this device.';
+        } finally {
+            flipCameraBtn.disabled = false;
+        }
+    });
+}
 
 window.addEventListener('pagehide', () => {
     timers.forEach(clearInterval);

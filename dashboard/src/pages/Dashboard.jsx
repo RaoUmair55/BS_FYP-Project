@@ -15,13 +15,14 @@ import ExamTimeExpiryAlert from '../components/ExamTimeExpiryAlert';
 import ActiveExamOverview from '../components/ActiveExamOverview';
 import SubmissionsView from '../components/SubmissionsView';
 import TeacherOnboardingTour from '../components/TeacherOnboardingTour';
+import TeacherManualView from '../components/TeacherManualView';
 import api, { getActiveSessions } from '../services/api';
 import { 
     Shield, ClipboardList, Radio, CheckCircle, AlertCircle, X, Volume2, 
     VolumeX, Monitor, User, LogOut, Lock, Sparkles, SlidersHorizontal, 
     MessageSquare, Menu, Zap, Sun, Moon, Search, Bell, Users,
     PanelLeftClose, PanelLeftOpen, Minimize2, Maximize2,
-    LayoutDashboard, ShieldAlert, Flag, Wifi, FileBarChart2, FileCheck2, HelpCircle
+    LayoutDashboard, ShieldAlert, Flag, Wifi, FileBarChart2, FileCheck2, HelpCircle, BookOpen
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AuthModal from '../components/AuthModal';
@@ -91,7 +92,7 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
     const { teacher, showAuthModal, setShowAuthModal, logout, demoLogin, authFetch } = useAuth();
     const readNavFromUrl = () => {
         const params = new URLSearchParams(window.location.search);
-        const validTabs = ['monitoring', 'exams', 'submissions', 'history', 'admin'];
+        const validTabs = ['monitoring', 'exams', 'submissions', 'history', 'manual', 'admin'];
         const validViews = ['priority', 'feed', 'grid', 'side_camera', 'evidence', 'chat'];
         const tabParam = params.get('tab');
         const viewParam = params.get('view');
@@ -715,6 +716,23 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                         <FileBarChart2 size={16} strokeWidth={activeTab === 'history' ? 2.15 : 1.65} />
                                     </span>
                                     <span className="sidebar-nav-label">Reports &amp; Analytics</span>
+                                </div>
+                            </button>
+
+                            <button
+                                className={`sidebar-nav-pill ${activeTab === 'manual' ? 'active' : ''}`}
+                                title="Visual Step-by-Step Teacher User Manual"
+                                onClick={() => {
+                                    setSelectedSummaryExamId(null);
+                                    setActiveTab('manual');
+                                    setMobileMenuOpen(false);
+                                }}
+                            >
+                                <div className="sidebar-nav-pill-left">
+                                    <span className="sidebar-nav-icon-well">
+                                        <BookOpen size={16} strokeWidth={activeTab === 'manual' ? 2.15 : 1.65} />
+                                    </span>
+                                    <span className="sidebar-nav-label">User Manual</span>
                                 </div>
                             </button>
                         </nav>
@@ -1357,6 +1375,16 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                 socket={socket}
                                 onNavigateExams={() => setActiveTab('exams')}
                                 onNavigateMonitoring={() => setActiveTab('monitoring')}
+                            />
+                        </main>
+                    ) : activeTab === 'manual' ? (
+                        <main className="elevated-content-card">
+                            <TeacherManualView
+                                onNavigateTab={(tab) => {
+                                    setSelectedSummaryExamId(null);
+                                    setActiveTab(tab);
+                                }}
+                                onStartSpotlightTour={() => setShowOnboardingTour(true)}
                             />
                         </main>
                     ) : activeTab === 'submissions' ? (
