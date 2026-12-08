@@ -87,12 +87,33 @@ export default function Signup({ onNavigate }) {
                 )}
 
                 {signupSuccess && (
-                    <div className="auth-success-banner" style={{ marginBottom: 20 }}>
+                    <div className="auth-success-banner" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
                         <CheckCircle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
-                        <div>
-                            <strong>Account Created!</strong>
-                            <p style={{ margin: '4px 0 0 0', fontSize: 12 }}>{verificationMessage || 'Redirecting to your Examiner Dashboard...'}</p>
-                            {verificationMessage && <button type="button" className="auth-link" onClick={() => onNavigate('verify-email')}>Resend verification email</button>}
+                        <div style={{ flex: 1 }}>
+                            <strong>{verificationMessage ? 'Account Created — Check Your Inbox' : 'Account Created!'}</strong>
+                            <p style={{ margin: '5px 0 0 0', fontSize: 12.5, lineHeight: 1.5 }}>
+                                {verificationMessage || 'Redirecting to your Examiner Dashboard...'}
+                            </p>
+                            {verificationMessage && (
+                                <>
+                                    <p style={{ margin: '6px 0 10px 0', fontSize: 11.5, opacity: 0.85 }}>
+                                        Sent to <strong>{email.trim().toLowerCase()}</strong>. If you don't see it within a minute, check your Spam or Updates folder.
+                                    </p>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                                        <button
+                                            type="button"
+                                            className="auth-submit-btn"
+                                            style={{ width: 'auto', padding: '7px 14px', fontSize: '12.5px', minHeight: 'auto' }}
+                                            onClick={() => onNavigate('login')}
+                                        >
+                                            Go to Sign In
+                                        </button>
+                                        <button type="button" className="auth-link" style={{ fontSize: '12px' }} onClick={() => onNavigate('verify-email')}>
+                                            Resend verification email
+                                        </button>
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
                 )}
@@ -111,7 +132,7 @@ export default function Signup({ onNavigate }) {
                                 autoComplete="name"
                                 type="text"
                                 className="auth-input"
-                                placeholder="Professor Jane Doe"
+                                placeholder="Dr. Ayesha Khan"
                                 value={name}
                                 onChange={(e) => {
                                     setName(e.target.value);

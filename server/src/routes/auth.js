@@ -151,7 +151,9 @@ router.post('/signup', async (req, res) => {
             try { await sendVerificationEmail(savedTeacher); verificationEmailSent = true; }
             catch (error) { console.error('Signup verification delivery failed:', error.message); }
             return res.status(201).json({ verificationRequired: true, verificationEmailSent,
-                message: verificationEmailSent ? 'Account created. Verify your email before signing in.' : 'Account created, but email delivery failed. Please resend the verification email.' });
+                message: verificationEmailSent
+                    ? 'Account created! A verification email has been sent to your inbox — click the verification link in the email before signing in.'
+                    : 'Account created, but email delivery failed. Please resend the verification email.' });
         }
 
         // Verification disabled: retain the existing immediate-login flow.

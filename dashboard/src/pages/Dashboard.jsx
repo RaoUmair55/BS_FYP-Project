@@ -639,6 +639,7 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                 );
                                 return (
                                     <button
+                                        data-tour="nav-dashboard"
                                         className={`sidebar-nav-pill ${isDashboardActive ? 'active' : ''}`}
                                         title={activeExams.length > 0 ? 'Live Exam Overview & Feed' : 'Examiner Dashboard'}
                                         onClick={() => {
@@ -659,6 +660,7 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                             })()}
 
                             <button
+                                data-tour="nav-exams"
                                 className={`sidebar-nav-pill ${activeTab === 'exams' ? 'active' : ''}`}
                                 title="My Exams"
                                 onClick={() => {
@@ -681,6 +683,7 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                             </button>
 
                             <button
+                                data-tour="nav-submissions"
                                 className={`sidebar-nav-pill ${activeTab === 'submissions' ? 'active' : ''}`}
                                 title="Student Submissions & Grading"
                                 onClick={() => {
@@ -698,6 +701,7 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                             </button>
 
                             <button
+                                data-tour="nav-reports"
                                 className={`sidebar-nav-pill ${activeTab === 'history' ? 'active' : ''}`}
                                 title="Evidence & Reports (Exam History & Analytics)"
                                 onClick={() => {
@@ -886,7 +890,7 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                             </button>
                         )}
 
-                        <div className="global-search-container" ref={searchBoxRef}>
+                        <div className="global-search-container" data-tour="header-search" ref={searchBoxRef}>
                             <div className="frosted-search-bar">
                                 <Search size={15} className="search-icon" />
                                 <input
@@ -1030,6 +1034,7 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
 
                         <button
                             type="button"
+                            data-tour="header-guide"
                             className="circular-frosted-btn"
                             onClick={() => setShowOnboardingTour(true)}
                             title="Teacher Quick Guide (Step-by-Step Walkthrough)"
