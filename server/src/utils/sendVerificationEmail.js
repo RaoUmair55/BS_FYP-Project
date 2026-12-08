@@ -48,7 +48,10 @@ async function sendVerificationEmail(teacher) {
             html: emailHtml
         });
 
-        if (!mailResult.success) throw new Error('Verification email could not be sent');
+        if (!mailResult.success) {
+            console.error('[VerificationEmail] Delivery failed:', mailResult.error);
+            throw new Error(mailResult.error || 'Verification email could not be sent');
+        }
         return { strategy: challenge.type, expiresAt: challenge.expiresAt, mailResult };
 }
 module.exports = sendVerificationEmail;
