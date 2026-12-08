@@ -42,7 +42,7 @@ router.post('/send', async (req, res) => {
         });
     } catch (err) {
         console.error('Verification send error:', err);
-        return res.status(500).json({ error: 'Failed to send verification email' });
+        return res.status(500).json({ error: 'Failed to send verification email', details: err.message });
     }
 });
 
