@@ -13,6 +13,7 @@ const { requireOwnedExam, findExamByIdentifier } = require('../middleware/examAc
 const { exactCaseInsensitiveRegex } = require('../utils/regex');
 const storageService = require('../services/storage');
 const { broadcastToExam } = require('../sockets/violationSocket');
+const { autoExpireFinishedExams } = require('../utils/examLifecycle');
 
 const upload = multer({
     storage: multer.memoryStorage(),
