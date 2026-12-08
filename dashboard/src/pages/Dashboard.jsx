@@ -1072,25 +1072,27 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
 
                         {/* User Profile / Auth Action */}
                         {teacher ? (
-                            <div className="user-profile-pill">
+                            <button
+                                type="button"
+                                onClick={logout}
+                                title={`Signed in as ${teacher.name} — Click to Sign Out`}
+                                aria-label="Sign out"
+                                className="user-profile-pill"
+                                style={{ cursor: 'pointer', textAlign: 'left', font: 'inherit' }}
+                            >
                                 <div className={`profile-avatar ${teacher.role === 'admin' ? 'admin' : 'examiner'}`}>
                                     {teacher.name ? teacher.name.charAt(0).toUpperCase() : 'T'}
                                 </div>
                                 <div className="profile-text">
                                     <span className="profile-name">{teacher.name}</span>
                                     <span className="profile-role">
-                                        {teacher.role === 'admin' ? 'Administrator' : 'Examiner'}
+                                        {teacher.role === 'admin' ? 'Administrator' : 'Examiner'} · Sign Out
                                     </span>
                                 </div>
-                                <button
-                                    onClick={logout}
-                                    title="Sign Out"
-                                    className="profile-logout-btn"
-                                    aria-label="Sign out"
-                                >
+                                <span className="profile-logout-btn" aria-hidden="true">
                                     <LogOut size={13} />
-                                </button>
-                            </div>
+                                </span>
+                            </button>
                         ) : (
                             <div className="auth-header-group">
                                 {import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true' && (
@@ -1146,6 +1148,10 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                     ? 'Exam Performance & Analytics'
                                     : activeTab === 'exams'
                                     ? 'Exam Orchestration'
+                                    : activeTab === 'submissions'
+                                    ? 'Student Submissions & Grading'
+                                    : activeTab === 'manual'
+                                    ? 'Teacher User Manual'
                                     : activeTab === 'history'
                                     ? 'Archived Assessment Records'
                                     : 'Administration & Storage Console'}
@@ -1157,6 +1163,10 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                     ? 'Comprehensive student violation timeline and integrity review'
                                     : activeTab === 'exams'
                                     ? 'Schedule exams, enforce secondary camera pairing, and release papers'
+                                    : activeTab === 'submissions'
+                                    ? 'Inspect candidate answers, whiteboard diagrams, assign marks, and export CSV'
+                                    : activeTab === 'manual'
+                                    ? 'Visual step-by-step guide to creating exams, live proctoring, and grading'
                                     : activeTab === 'history'
                                     ? 'Archived test sessions, verified audit logs, and completed reports'
                                     : 'Cloud asset management, automated cleanup, and account administration'}
