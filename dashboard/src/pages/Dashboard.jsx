@@ -14,13 +14,14 @@ import SideCameraAlerts from '../components/SideCameraAlerts';
 import ExamTimeExpiryAlert from '../components/ExamTimeExpiryAlert';
 import ActiveExamOverview from '../components/ActiveExamOverview';
 import SubmissionsView from '../components/SubmissionsView';
+import TeacherOnboardingTour from '../components/TeacherOnboardingTour';
 import api, { getActiveSessions } from '../services/api';
 import { 
     Shield, ClipboardList, Radio, CheckCircle, AlertCircle, X, Volume2, 
     VolumeX, Monitor, User, LogOut, Lock, Sparkles, SlidersHorizontal, 
     MessageSquare, Menu, Zap, Sun, Moon, Search, Bell, Users,
     PanelLeftClose, PanelLeftOpen, Minimize2, Maximize2,
-    LayoutDashboard, ShieldAlert, Flag, Wifi, FileBarChart2, FileCheck2
+    LayoutDashboard, ShieldAlert, Flag, Wifi, FileBarChart2, FileCheck2, HelpCircle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AuthModal from '../components/AuthModal';
@@ -88,11 +89,86 @@ function playAlertChime() {
 export default function Dashboard({ theme = 'light', onToggleTheme = () => {} }) {
     const { connected, violations: receivedViolations, riskScores, socket, secondaryCameraStatuses, secondaryCameraMeta } = useSocket();
     const { teacher, showAuthModal, setShowAuthModal, logout, demoLogin, authFetch } = useAuth();
+    const readNavFromUrl = () => {
+        const params = new URLSearchParams(window.location.search);
+        const validTabs = ['monitoring', 'exams', 'submissions', 'history', 'admin'];
+        const validViews = ['priority', 'feed', 'grid', 'side_camera', 'evidence', 'chat'];
+        const tabParam = params.get('tab');
+        const viewParam = params.get('view');
+        const summaryParam = params.get('summary');
+        return {
+            tab: validTabs.includes(tabParam) ? tabParam : 'monitoring',
+            view: validViews.includes(viewParam) ? viewParam : 'priority',
+            summary: summaryParam || null
+        };
+    };
+
+    const initialNav = React.useMemo(() => readNavFromUrl(), []);
     const [selectedSessionId, setSelectedSessionId] = useState(null);
-    const [activeTab, setActiveTab] = useState('monitoring');
-    const [rightPanelView, setRightPanelView] = useState('priority'); // 'priority', 'feed', 'grid', 'evidence', 'chat'
+    const [activeTab, setActiveTab] = useState(initialNav.tab);
+    const [rightPanelView, setRightPanelView] = useState(initialNav.view); // 'priority', 'feed', 'grid', 'side_camera', 'evidence', 'chat'
     const [selectedExamFilter, setSelectedExamFilter] = useState(null);
-    const [selectedSummaryExamId, setSelectedSummaryExamId] = useState(null);
+    const [selectedSummaryExamId, setSelectedSummaryExamId] = useState(initialNav.summary);
+    const isPopStateRef = React.useRef(false);
+    const hasSyncedHistoryRef = React.useRef(false);
+
+    // Sync dashboard navigation state with browser History API so Chrome Back/Forward & Refresh work natively
+    useEffect(() => {
+        const handlePopState = () => {
+            isPopStateRef.current = true;
+            const nav = readNavFromUrl();
+            setActiveTab(nav.tab);
+            setRightPanelView(nav.view);
+            setSelectedSummaryExamId(nav.summary);
+        };
+        window.addEventListener('popstate', handlePopState);
+        return () => window.removeEventListener('popstate', handlePopState);
+    }, []);
+
+    useEffect(() => {
+        if (isPopStateRef.current) {
+            isPopStateRef.current = false;
+            return;
+        }
+        const params = new URLSearchParams(window.location.search);
+        params.set('tab', activeTab);
+        if (activeTab === 'monitoring') {
+            params.set('view', rightPanelView);
+        } else {
+            params.delete('view');
+        }
+        if (selectedSummaryExamId) {
+            params.set('summary', selectedSummaryExamId);
+        } else {
+            params.delete('summary');
+        }
+        const nextUrl = `${window.location.pathname}?${params.toString()}`;
+        const currentUrl = `${window.location.pathname}${window.location.search}`;
+        if (!hasSyncedHistoryRef.current) {
+            hasSyncedHistoryRef.current = true;
+            window.history.replaceState({ tab: activeTab, view: rightPanelView, summary: selectedSummaryExamId }, '', nextUrl);
+        } else if (nextUrl !== currentUrl) {
+            window.history.pushState({ tab: activeTab, view: rightPanelView, summary: selectedSummaryExamId }, '', nextUrl);
+        }
+    }, [activeTab, rightPanelView, selectedSummaryExamId]);
+
+    // Optional First-Time Teacher Step-by-Step Onboarding Tour
+    const [showOnboardingTour, setShowOnboardingTour] = useState(false);
+    const tourStorageKey = teacher ? `integrityflow_tour_seen_${teacher.id || teacher._id || teacher.email}` : null;
+
+    useEffect(() => {
+        if (!tourStorageKey) return;
+        const seen = localStorage.getItem(tourStorageKey);
+        if (!seen) {
+            const t = setTimeout(() => setShowOnboardingTour(true), 600);
+            return () => clearTimeout(t);
+        }
+    }, [tourStorageKey]);
+
+    const dismissOnboardingTour = () => {
+        if (tourStorageKey) localStorage.setItem(tourStorageKey, 'true');
+        setShowOnboardingTour(false);
+    };
     const [soundEnabled, setSoundEnabled] = useState(true);
     const [chatSessionId, setChatSessionId] = useState(null);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -953,6 +1029,16 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                         </button>
 
                         <button
+                            type="button"
+                            className="circular-frosted-btn"
+                            onClick={() => setShowOnboardingTour(true)}
+                            title="Teacher Quick Guide (Step-by-Step Walkthrough)"
+                            aria-label="Open Teacher Quick Guide"
+                        >
+                            <HelpCircle size={16} />
+                        </button>
+
+                        <button
                             className="circular-frosted-btn"
                             onClick={onToggleTheme}
                             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
@@ -1550,6 +1636,17 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
 
             {/* Examiner Auth Modal */}
             <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
+
+            {/* Optional First-Time Teacher Step-by-Step Guide */}
+            <TeacherOnboardingTour
+                isOpen={showOnboardingTour}
+                onClose={dismissOnboardingTour}
+                onComplete={dismissOnboardingTour}
+                onNavigateTab={(tab) => {
+                    setSelectedSummaryExamId(null);
+                    setActiveTab(tab);
+                }}
+            />
         </div>
     );
 }
