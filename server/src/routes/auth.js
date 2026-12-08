@@ -435,7 +435,9 @@ router.post('/forgot-password', forgotPasswordLimiter, async (req, res) => {
                 { expiresIn: '30m' }
             );
 
-            const resetLink = `${process.env.DASHBOARD_URL || 'http://localhost:5173'}/reset-password?token=${encodeURIComponent(resetToken)}`;
+            const primaryDashboardUrl = (process.env.DASHBOARD_URL || 'http://localhost:5173')
+                .split(',')[0].trim().replace(/\/+$/, '');
+            const resetLink = `${primaryDashboardUrl}/reset-password?token=${encodeURIComponent(resetToken)}`;
             const mailResult = await mailService.send({
                 to: teacher.email,
                 subject: 'Reset your IntegrityFlow password',
