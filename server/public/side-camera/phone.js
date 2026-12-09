@@ -23,7 +23,24 @@ const workstationFallbackBox = document.getElementById('workstation-fallback-box
 const confirmWorkstationBtn = document.getElementById('btn-confirm-workstation');
 const flipCameraBtn = document.getElementById('btn-flip-camera');
 const framingGuideOverlay = document.getElementById('framing-guide-overlay');
+const networkAlertBanner = document.getElementById('network-alert-banner');
+const networkAlertText = document.getElementById('network-alert-text');
+const retryNetworkBtn = document.getElementById('btn-retry-network');
 let activeFacingMode = 'environment';
+let disconnectAlertTimer = null;
+let connectErrorCount = 0;
+
+function showNetworkAlert(detail) {
+    if (!networkAlertBanner) return;
+    if (networkAlertText && detail) networkAlertText.textContent = detail;
+    networkAlertBanner.hidden = false;
+}
+
+function hideNetworkAlert() {
+    if (disconnectAlertTimer) { clearTimeout(disconnectAlertTimer); disconnectAlertTimer = null; }
+    connectErrorCount = 0;
+    if (networkAlertBanner) networkAlertBanner.hidden = true;
+}
 
 let socket, stream, detector, wakeLock, token, sessionId, orientation = null, orientationAt = 0;
 let baseline = null, verified = false, lastLuminance = 0, lastContrast = 50, lastSharpness = 20, holdSince = null, holdMisses = 0, samples = [];
@@ -155,7 +172,7 @@ async function flushEvidence() {
         for (const [key, value] of Object.entries(event.payload)) form.append(key, typeof value === 'object' ? JSON.stringify(value) : value);
         form.append('screenshot', event.blob, 'side-camera.jpg');
         const response = await fetch('/violation', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form, signal: AbortSignal.timeout(10000) });
-        if (response.ok) { pending.shift(); delivered = true; connection.textContent = `Connected · snapshot delivered (${event.payload.type})`; }
+        if (response.ok) { pending.shift(); delivered = true; hideNetworkAlert(); connection.textContent = `Connected · snapshot delivered (${event.payload.type})`; }
         else if (response.status < 500 && response.status !== 429) {
             pending.shift(); delivered = true;
             if (response.status === 409) {
@@ -170,7 +187,10 @@ async function flushEvidence() {
                 connection.textContent = errMsg ? `Snapshot rejected (${response.status}): ${errMsg}` : `Snapshot rejected (${response.status}). Ask your examiner to check the session.`;
             }
         }
-    } catch { connection.textContent = 'Offline · snapshot waiting to retry. Keep this page open.'; }
+    } catch {
+        connection.textContent = 'Offline · snapshot waiting to retry. Keep this page open.';
+        showNetworkAlert('Could not upload snapshot to server. Your Wi-Fi (e.g. university Wi-Fi) may be blocking the connection. Switch to Mobile Data (4G/5G) or another Wi-Fi network — your snapshots will retry automatically.');
+    }
     finally { flushing = false; }
     if (delivered && pending.length) flushEvidence();
 }
@@ -581,12 +601,31 @@ button.addEventListener('click', async () => {
         });
 
         socket.on('connect', () => {
+            hideNetworkAlert();
             connection.textContent = 'Connected to IntegrityFlow';
             heartbeat();
             if (pendingVerification) commitVerification();
         });
-        socket.on('disconnect', () => { connection.textContent = 'Connection lost · reconnecting. Keep the page open.'; });
-        socket.on('connect_error', error => { connection.textContent = 'Cannot connect: ' + error.message + '. A new QR code may be needed.'; });
+        socket.on('disconnect', () => {
+            connection.textContent = 'Connection lost · reconnecting. Keep the page open.';
+            if (!disconnectAlertTimer) {
+                disconnectAlertTimer = setTimeout(() => {
+                    disconnectAlertTimer = null;
+                    if (!socket?.connected) {
+                        showNetworkAlert('Connection to IntegrityFlow dropped and could not reconnect. University or campus Wi-Fi may be blocking live connections — please switch to Mobile Data (4G/5G) or another Wi-Fi network.');
+                    }
+                }, 8000);
+            }
+        });
+        socket.on('connect_error', error => {
+            connectErrorCount += 1;
+            const errMsg = error?.message || 'network blocked';
+            connection.textContent = 'Cannot connect: ' + errMsg + '. A new QR code may be needed.';
+            const isAuthError = /token|auth|expired|invalid|scope|session/i.test(errMsg);
+            if (!isAuthError && connectErrorCount >= 2) {
+                showNetworkAlert('Live connection blocked by your current network (' + errMsg + '). If you are on university Wi-Fi, switch your phone to Mobile Data (4G/5G) or a different Wi-Fi network.');
+            }
+        });
         socket.on('side-camera-status', state => {
             if (!state.placementVerified && verified) {
                 verified = false; baseline = null; saveState(); location.reload();
@@ -627,7 +666,12 @@ button.addEventListener('click', async () => {
         detector?.close();
         const acquiredLock = wakeLock || await wakeRequest;
         await acquiredLock?.release();
-        message.textContent = error.message || 'Could not start camera. Check permissions and retry.';
+        const msg = error?.message || 'Could not start camera. Check permissions and retry.';
+        const isNetFail = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /failed to fetch|network|load failed|timeout/i.test(msg);
+        if (isNetFail) {
+            showNetworkAlert('Could not reach the IntegrityFlow server. University or campus Wi-Fi may be blocking the connection — please switch to Mobile Data (4G/5G) or another Wi-Fi network and tap Start again.');
+        }
+        message.textContent = msg;
         button.disabled = false;
     } finally {
         starting = false;
@@ -693,7 +737,32 @@ if (flipCameraBtn) {
     });
 }
 
+if (retryNetworkBtn) {
+    retryNetworkBtn.addEventListener('click', () => {
+        if (socket && !socket.connected) {
+            connection.textContent = 'Retrying connection…';
+            socket.connect();
+            flushEvidence();
+        } else if (!running && button && !button.disabled) {
+            hideNetworkAlert();
+            button.click();
+        } else {
+            flushEvidence();
+        }
+    });
+}
+
+window.addEventListener('offline', () => {
+    showNetworkAlert('Your phone is offline. Turn on Mobile Data (4G/5G) or switch to another Wi-Fi network — keep this page open to reconnect automatically.');
+});
+
+window.addEventListener('online', () => {
+    if (socket && !socket.connected) socket.connect();
+    if (pending.length) flushEvidence();
+});
+
 window.addEventListener('pagehide', () => {
+    if (disconnectAlertTimer) { clearTimeout(disconnectAlertTimer); disconnectAlertTimer = null; }
     timers.forEach(clearInterval);
     socket?.disconnect();
     detector?.close();
