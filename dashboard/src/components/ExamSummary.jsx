@@ -80,26 +80,27 @@ const ExamSummary = ({ examId, onBack }) => {
     const handleExportCSV = () => {
         if (!summary || !summary.sessions) return;
         const examCode = summary.exam?.examCode || 'EXAM';
+        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
         const headers = ["Student Name", "Roll Number", "Candidate ID", "Exam Code", "Start Time", "End Time", "Violations Count", "Risk Score", "Risk Category", "Submission Status", "Submission Type"];
         
         const rows = summary.sessions.map(s => {
             const riskCategory = s.finalRiskScore >= 60 ? "High Risk" : s.finalRiskScore >= 30 ? "Moderate Risk" : "Low Risk";
             return [
-                `"${s.studentName || s.studentId || 'Candidate'}"`,
-                `"${s.rollNumber || s.studentId || ''}"`,
-                `"${s.studentId || ''}"`,
-                `"${s.examId || examCode}"`,
-                `"${new Date(s.startTime).toLocaleString()}"`,
-                `"${s.endTime ? new Date(s.endTime).toLocaleString() : 'N/A'}"`,
-                s.violationCount,
-                s.finalRiskScore,
-                `"${riskCategory}"`,
-                `"${s.submissionStatus || (s.submitted ? 'Submitted' : 'Not Submitted')}"`,
-                `"${s.submissionType || 'N/A'}"`
-            ].join(',');
+                s.studentName || s.studentId || 'Candidate',
+                s.rollNumber || s.studentId || '',
+                s.studentId || '',
+                s.examId || examCode,
+                s.startTime ? new Date(s.startTime).toLocaleString() : 'N/A',
+                s.endTime ? new Date(s.endTime).toLocaleString() : 'N/A',
+                s.violationCount ?? 0,
+                s.finalRiskScore ?? 0,
+                riskCategory,
+                s.submissionStatus || (s.submitted ? 'Submitted' : 'Not Submitted'),
+                s.submissionType || 'N/A'
+            ].map(esc).join(',');
         });
 
-        const csvContent = [headers.join(','), ...rows].join('\n');
+        const csvContent = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -108,6 +109,7 @@ const ExamSummary = ({ examId, onBack }) => {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
 
     const handlePrintPDF = () => {

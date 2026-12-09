@@ -7,7 +7,7 @@ import {
     Check, X, Clock, CheckCircle, XCircle, Eye, EyeOff, Camera, CameraOff, AlertTriangle, 
     ShieldCheck, FileText, FolderOpen, Download, Paperclip, AlertOctagon, MessageSquare, 
     Send, User, UserX, AlertCircle, Image, Maximize2, ChevronDown, ChevronUp,
-    Layers, Filter, Sparkles, Smartphone, Monitor, Users, Copy, CheckCheck, ExternalLink, FileCode, Volume2, Mic, RefreshCw
+    Layers, Filter, Sparkles, Smartphone, Monitor, Users, Copy, CheckCheck, ExternalLink, FileCode, Volume2, Mic, RefreshCw, Printer
 } from 'lucide-react';
 import { useAuth, getInMemoryToken } from '../context/AuthContext';
 import notify from '../utils/notify';
@@ -619,6 +619,182 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
     const studentDisplayName = sessionData?.studentName || sessionData?.studentId || 'Candidate';
     const rollDisplay = sessionData?.rollNumber ? ` (${sessionData.rollNumber})` : (sessionData?.studentId && sessionData.studentId !== sessionData.studentName ? ` (${sessionData.studentId})` : '');
 
+    const handleExportStudentReport = () => {
+        const esc = (v) => String(v ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
+        const resolveImg = (rawPath) => {
+            if (!rawPath) return null;
+            const full = (rawPath.startsWith('http://') || rawPath.startsWith('https://'))
+                ? rawPath
+                : `${API_BASE_URL.replace(/\/$/, '')}/${String(rawPath).replace(/^\//, '')}`;
+            return assetUrl(full);
+        };
+
+        const score = Number(sessionData?.riskScore ?? sessionData?.finalRiskScore ?? 0);
+        const riskTier = score >= 60 ? 'High Risk' : score >= 30 ? 'Moderate Risk' : 'Low Risk';
+        const riskColor = score >= 60 ? '#dc2626' : score >= 30 ? '#d97706' : '#059669';
+        const statusLabel = isTerminated ? 'Terminated' : (sessionData?.status ? String(sessionData.status).toUpperCase() : 'ACTIVE');
+        const confirmedCount = activeViolations.filter(v => v.decision === 'confirmed').length;
+        const pendingCount = activeViolations.filter(v => !v.reviewed).length;
+        const rollNum = sessionData?.rollNumber || sessionData?.studentId || 'N/A';
+        const startStr = sessionData?.startTime ? new Date(sessionData.startTime).toLocaleString() : 'N/A';
+        const endStr = sessionData?.endTime ? new Date(sessionData.endTime).toLocaleString() : (isTerminated ? 'Terminated' : 'In Progress');
+
+        const violationsRows = activeViolations.length === 0
+            ? '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:14px;">No active violations recorded for this candidate.</td></tr>'
+            : activeViolations.map(v => {
+                const thumbUrl = resolveImg(v.screenshotPath);
+                const decisionBadge = v.decision === 'confirmed'
+                    ? '<span style="color:#dc2626;font-weight:700;">Confirmed</span>'
+                    : '<span style="color:#64748b;">Pending</span>';
+                const detailReason = v.details?.reason || v.details?.object_class || '';
+                return `<tr>
+                    <td style="white-space:nowrap;">${esc(v.timestamp ? new Date(v.timestamp).toLocaleTimeString() : '')}</td>
+                    <td><strong>${esc(formatType(v.type, v.details))}</strong>${detailReason ? `<div style="font-size:11px;color:#64748b;margin-top:2px;">${esc(detailReason)}</div>` : ''}</td>
+                    <td>${esc(violationSourceLabel(v.source))}</td>
+                    <td style="text-align:center;font-weight:700;">${esc(v.severity ?? '-')}</td>
+                    <td>${decisionBadge}</td>
+                    <td style="text-align:center;">${thumbUrl ? `<img src="${esc(thumbUrl)}" alt="Evidence" style="width:92px;height:58px;object-fit:cover;border-radius:4px;border:1px solid #cbd5e1;" />` : '<span style="color:#94a3b8;font-size:11px;">None</span>'}</td>
+                </tr>`;
+            }).join('');
+
+        const submissionSection = submissions.length === 0
+            ? '<p style="color:#64748b;font-size:13px;margin:0;">No exam submission recorded yet.</p>'
+            : submissions.map((sub, idx) => {
+                const diagUrl = resolveImg(sub.diagramPath);
+                const answerSnippet = sub.answerText ? (sub.answerText.length > 1500 ? `${sub.answerText.slice(0, 1500)}…` : sub.answerText) : '';
+                return `<div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:10px;background:#f8fafc;">
+                    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;font-size:12.5px;">
+                        <span><strong>Submission #${idx + 1}</strong> &bull; ${esc(sub.uploadedAt ? new Date(sub.uploadedAt).toLocaleString() : 'N/A')}${sub.autoSubmitted ? ' (Auto-Submitted)' : ''}</span>
+                        <span><strong>Status:</strong> ${esc(sub.reviewStatus || 'ungraded')} ${sub.marks ? `&bull; <strong>Marks:</strong> ${esc(sub.marks)}` : ''}</span>
+                    </div>
+                    ${sub.teacherNote ? `<div style="font-size:12px;margin-bottom:8px;color:#1e293b;"><strong>Teacher Note:</strong> ${esc(sub.teacherNote)}</div>` : ''}
+                    ${sub.filename ? `<div style="font-size:12px;margin-bottom:8px;color:#334155;"><strong>Attached File:</strong> ${esc(sub.filename)}</div>` : ''}
+                    ${answerSnippet ? `<div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:10px;font-size:12px;white-space:pre-wrap;color:#0f172a;margin-bottom:${diagUrl ? '10px' : '0'};">${esc(answerSnippet)}</div>` : ''}
+                    ${diagUrl ? `<div><div style="font-size:11.5px;font-weight:700;color:#475569;margin-bottom:4px;">Submitted Diagram Whiteboard:</div><img src="${esc(diagUrl)}" alt="Diagram Whiteboard" style="max-width:100%;max-height:240px;border:1px solid #cbd5e1;border-radius:6px;background:#ffffff;" /></div>` : ''}
+                </div>`;
+            }).join('');
+
+        const photosHtml = (cameraPhotoUrl || sideCamRefPhotoUrl) ? `
+            <div style="display:flex;gap:14px;margin-top:12px;flex-wrap:wrap;">
+                ${cameraPhotoUrl ? `<div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;background:#ffffff;"><div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:5px;">Identity Verification Photo</div><img src="${esc(cameraPhotoUrl)}" alt="Identity Photo" style="width:160px;height:110px;object-fit:cover;border-radius:5px;" /></div>` : ''}
+                ${sideCamRefPhotoUrl ? `<div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;background:#ffffff;"><div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:5px;">Desk-Side Baseline Photo</div><img src="${esc(sideCamRefPhotoUrl)}" alt="Desk Baseline" style="width:160px;height:110px;object-fit:cover;border-radius:5px;" /></div>` : ''}
+            </div>` : '';
+
+        const reportHtml = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>IntegrityFlow Student Report — ${esc(studentDisplayName)} (${esc(rollNum)})</title>
+  <style>
+    @page { size: A4 portrait; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", -apple-system, Roboto, Arial, sans-serif; color: #0f172a; margin: 0; padding: 20px; background: #ffffff; line-height: 1.4; }
+    .no-print { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 14px; }
+    .btn { background: #1f51d6; color: #fff; border: 0; padding: 8px 16px; border-radius: 7px; font-weight: 600; cursor: pointer; font-size: 13px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1f51d6; padding-bottom: 12px; margin-bottom: 16px; }
+    .brand { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #1f51d6; text-transform: uppercase; }
+    h1 { margin: 2px 0 4px; font-size: 20px; }
+    .meta { font-size: 12px; color: #475569; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; background: #f8fafc; }
+    .stat-label { font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase; }
+    .stat-val { font-size: 17px; font-weight: 800; margin-top: 3px; }
+    h2 { font-size: 14.5px; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; color: #0f172a; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #e2e8f0; padding: 7px 8px; text-align: left; vertical-align: middle; }
+    th { background: #f1f5f9; font-weight: 700; color: #334155; }
+    tr { page-break-inside: avoid; }
+    .sig { margin-top: 36px; display: flex; justify-content: space-between; font-size: 12px; color: #334155; page-break-inside: avoid; }
+    .sig div { width: 42%; border-top: 1px solid #334155; padding-top: 6px; }
+    @media print { body { padding: 0; } .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button class="btn" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+  <div class="header">
+    <div>
+      <div class="brand">IntegrityFlow &bull; Individual Candidate Audit Report</div>
+      <h1>${esc(studentDisplayName)} (${esc(rollNum)})</h1>
+      <div class="meta">Exam Code: <strong>${esc(sessionData?.examId || 'N/A')}</strong> &bull; Session: ${esc(String(sessionId))} &bull; Status: <strong>${esc(statusLabel)}</strong></div>
+      <div class="meta">Started: ${esc(startStr)} &bull; Ended: ${esc(endStr)}</div>
+      ${isTerminated ? `<div class="meta" style="color:#dc2626;margin-top:3px;"><strong>Termination Reason:</strong> ${esc(sessionData?.terminationReason || 'Integrity Violation')}</div>` : ''}
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:11px;color:#64748b;">Generated</div>
+      <div style="font-size:12px;font-weight:600;">${esc(new Date().toLocaleString())}</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="stat">
+      <div class="stat-label">Final Risk Score</div>
+      <div class="stat-val" style="color:${riskColor};">${score} / 100</div>
+      <div style="font-size:11px;font-weight:700;color:${riskColor};">${riskTier}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Active Violations</div>
+      <div class="stat-val">${activeViolations.length}</div>
+      <div style="font-size:11px;color:#64748b;">${confirmedCount} Confirmed &bull; ${pendingCount} Pending</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Dismissed Alerts</div>
+      <div class="stat-val">${dismissedViolations.length}</div>
+      <div style="font-size:11px;color:#64748b;">Excluded from risk</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Warnings Sent</div>
+      <div class="stat-val">${sessionData?.warnings?.length || 0}</div>
+      <div style="font-size:11px;color:#64748b;">Examiner alerts</div>
+    </div>
+  </div>
+  ${photosHtml}
+
+  <h2>Violation &amp; Evidence Timeline (${activeViolations.length})</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:12%;">Time</th>
+        <th style="width:32%;">Violation &amp; Details</th>
+        <th style="width:15%;">Source</th>
+        <th style="width:8%;">Sev.</th>
+        <th style="width:13%;">Review</th>
+        <th style="width:20%;">Evidence</th>
+      </tr>
+    </thead>
+    <tbody>${violationsRows}</tbody>
+  </table>
+
+  <h2>Exam Submission &amp; Evaluation</h2>
+  ${submissionSection}
+
+  <div class="sig">
+    <div>Examiner Signature</div>
+    <div>Date / Department Stamp</div>
+  </div>
+  <script>
+    window.addEventListener('load', () => { setTimeout(() => window.print(), 350); });
+  </script>
+</body>
+</html>`;
+
+        const win = window.open('', '_blank', 'width=980,height=820');
+        if (!win) {
+            notify.error('Pop-up blocked', 'Please allow pop-ups in your browser to save the Student PDF Report.');
+            return;
+        }
+        win.document.open();
+        win.document.write(reportHtml);
+        win.document.close();
+    };
+
     return (
         <div className="md-card evidence-card" style={{ overflowY: 'auto', height: '100%', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', flex: 1 }}>
@@ -640,34 +816,46 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
                         </div>
                     </div>
 
-                    {!isTerminated ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <button 
-                                className="md-btn md-btn-sm" 
-                                style={{ background: 'var(--bg-surface)', color: 'var(--primary)', border: '1px solid var(--primary)' }}
-                                onClick={() => {
-                                    setWarnMessage("Please remain facing the camera directly at all times.");
-                                    setShowWarnModal(true);
-                                }}
-                            >
-                                <MessageSquare size={14} />
-                                <span>Send Warning</span>
-                            </button>
-                            <button 
-                                className="md-btn md-btn-sm" 
-                                style={{ background: 'var(--danger-bg)', color: 'var(--text-on-color)', border: 'none' }}
-                                onClick={() => setShowTerminateModal(true)}
-                            >
-                                <UserX size={14} />
-                                <span>Terminate Candidate</span>
-                            </button>
-                        </div>
-                    ) : (
-                        <div style={{ color: 'var(--danger)', fontSize: '12px', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <AlertCircle size={14} />
-                            <span>Session Terminated: "{sessionData?.terminationReason || 'Integrity Violation'}"</span>
-                        </div>
-                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <button
+                            type="button"
+                            className="md-btn md-btn-sm"
+                            style={{ background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-color)' }}
+                            onClick={handleExportStudentReport}
+                            title="Generate printable Individual Student Integrity Report (PDF)"
+                        >
+                            <Printer size={14} />
+                            <span>Student PDF</span>
+                        </button>
+                        {!isTerminated ? (
+                            <>
+                                <button 
+                                    className="md-btn md-btn-sm" 
+                                    style={{ background: 'var(--bg-surface)', color: 'var(--primary)', border: '1px solid var(--primary)' }}
+                                    onClick={() => {
+                                        setWarnMessage("Please remain facing the camera directly at all times.");
+                                        setShowWarnModal(true);
+                                    }}
+                                >
+                                    <MessageSquare size={14} />
+                                    <span>Send Warning</span>
+                                </button>
+                                <button 
+                                    className="md-btn md-btn-sm" 
+                                    style={{ background: 'var(--danger-bg)', color: 'var(--text-on-color)', border: 'none' }}
+                                    onClick={() => setShowTerminateModal(true)}
+                                >
+                                    <UserX size={14} />
+                                    <span>Terminate Candidate</span>
+                                </button>
+                            </>
+                        ) : (
+                            <div style={{ color: 'var(--danger)', fontSize: '12px', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <AlertCircle size={14} />
+                                <span>Session Terminated: "{sessionData?.terminationReason || 'Integrity Violation'}"</span>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 {/* Segmented Top Navigation Tabs */}
