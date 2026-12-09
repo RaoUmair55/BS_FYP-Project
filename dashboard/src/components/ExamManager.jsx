@@ -442,30 +442,11 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                 key={exam._id}
                                 className={`md-card exam-card ${isCompleted ? 'completed-card' : ''}`}
                             >
-                                <div className="exam-card-top">
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                        <div className="exam-code-badge">{exam.examCode}</div>
-                                        <span className="md-badge" style={{
-                                            background: exam.examType === 'physical_lab' ? 'var(--primary-soft)' : 'var(--bg-muted)',
-                                            color: exam.examType === 'physical_lab' ? 'var(--primary)' : 'var(--text-muted)',
-                                            fontWeight: 600,
-                                            fontSize: '11px',
-                                            padding: '2px 8px'
-                                        }}>
-                                            {exam.examType === 'physical_lab' ? <><Building2 size={11} /><span>Physical Lab</span></> : <><Globe size={11} /><span>Remote Online</span></>}
-                                        </span>
-                                        {exam.isMine ? (
-                                            <span className="md-badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', fontWeight: 600, fontSize: '11px', padding: '2px 8px' }}>
-                                                Created by You
-                                            </span>
-                                        ) : exam.createdByName ? (
-                                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                                                By: {exam.createdByName}
-                                            </span>
-                                        ) : null}
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span className={`md-badge ${isLive ? 'status-active live-pulse' : isCompleted ? 'status-completed' : 'status-draft'}`}>
+                                {/* Row 1: Exam Code + Status + Delete */}
+                                <div className="exam-card-top" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '10px' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                                        <div className="exam-code-badge" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{exam.examCode}</div>
+                                        <span className={`md-badge ${isLive ? 'status-active live-pulse' : isCompleted ? 'status-completed' : 'status-draft'}`} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
                                             {isLive && <span className="live-dot" />}
                                             {isLive && <span>LIVE</span>}
                                             {isCompleted && <CheckCircle size={12} />}
@@ -475,60 +456,83 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                             {exam.status === 'scheduled' && <Clock size={12} />}
                                             {exam.status === 'scheduled' && <span>SCHEDULED</span>}
                                         </span>
-                                        {exam.status === 'scheduled' && exam.scheduledStartAt && (
-                                            <span className="md-badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', fontWeight: 600, fontSize: '11px', padding: '2px 8px' }}>
-                                                Starts {new Date(exam.scheduledStartAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                                            </span>
-                                        )}
-                                        {exam.restrictToAllowedStudents && (
-                                            <span className="md-badge" style={{ background: 'var(--bg-muted)', color: 'var(--text-main)', fontWeight: 600, fontSize: '11px', padding: '2px 8px' }}>
-                                                Roster ({(exam.allowedRollNumbers || []).length})
-                                            </span>
-                                        )}
-                                        {isLive && exam.paperPath && !exam.paperReleased && (
-                                            <span className="md-badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', fontWeight: 600, fontSize: '11px', padding: '2px 8px' }}>
-                                                <Lock size={11} />
-                                                <span>Lobby</span>
-                                            </span>
-                                        )}
-                                        {isLive && exam.paperPath && exam.paperReleased && (
-                                            <span className="md-badge" style={{ background: 'var(--success-soft)', color: 'var(--success)', fontWeight: 600, fontSize: '11px', padding: '2px 8px' }}>
-                                                <Unlock size={11} />
-                                                <span>Unlocked</span>
-                                            </span>
-                                        )}
-                                        <button
-                                            className="md-icon-btn btn-delete-icon"
-                                            onClick={() => setDeleteExamModalData({ id: exam._id, title: exam.title, code: exam.examCode })}
-                                            title="Delete Exam"
-                                            style={{ color: 'var(--danger)' }}
-                                        >
-                                            <Trash2 size={16} />
-                                        </button>
                                     </div>
+                                    <button
+                                        className="md-icon-btn btn-delete-icon"
+                                        onClick={() => setDeleteExamModalData({ id: exam._id, title: exam.title, code: exam.examCode })}
+                                        title="Delete Exam"
+                                        style={{ color: 'var(--danger)', flexShrink: 0 }}
+                                    >
+                                        <Trash2 size={16} />
+                                    </button>
                                 </div>
 
-                                <h3 className="exam-card-title">{exam.title}</h3>
+                                {/* Title */}
+                                <h3 className="exam-card-title" style={{ margin: '0 0 8px 0', fontSize: '17px', fontWeight: 700, lineHeight: 1.3 }}>{exam.title}</h3>
+
+                                {/* Row 2: Compact Mode / State / Roster Chips */}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                                    <span className="md-badge" style={{
+                                        background: exam.examType === 'physical_lab' ? 'var(--primary-soft)' : 'var(--bg-muted)',
+                                        color: exam.examType === 'physical_lab' ? 'var(--primary)' : 'var(--text-muted)',
+                                        fontWeight: 600,
+                                        fontSize: '11px',
+                                        padding: '3px 8px',
+                                        whiteSpace: 'nowrap'
+                                    }}>
+                                        {exam.examType === 'physical_lab' ? <><Building2 size={11} /><span>Physical Lab</span></> : <><Globe size={11} /><span>Remote Online</span></>}
+                                    </span>
+                                    {isLive && exam.paperPath && !exam.paperReleased && (
+                                        <span className="md-badge" style={{ background: 'var(--warning-soft)', color: 'var(--warning)', fontWeight: 600, fontSize: '11px', padding: '3px 8px', whiteSpace: 'nowrap' }}>
+                                            <Lock size={11} />
+                                            <span>Waiting Lobby</span>
+                                        </span>
+                                    )}
+                                    {isLive && exam.paperPath && exam.paperReleased && (
+                                        <span className="md-badge" style={{ background: 'var(--success-soft)', color: 'var(--success)', fontWeight: 600, fontSize: '11px', padding: '3px 8px', whiteSpace: 'nowrap' }}>
+                                            <Unlock size={11} />
+                                            <span>Paper Live</span>
+                                        </span>
+                                    )}
+                                    {exam.restrictToAllowedStudents && (
+                                        <span className="md-badge" style={{ background: 'var(--bg-muted)', color: 'var(--text-main)', fontWeight: 600, fontSize: '11px', padding: '3px 8px', whiteSpace: 'nowrap' }}>
+                                            <Users size={11} />
+                                            <span>Roster ({(exam.allowedRollNumbers || []).length})</span>
+                                        </span>
+                                    )}
+                                    {exam.status === 'scheduled' && exam.scheduledStartAt && (
+                                        <span className="md-badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', fontWeight: 600, fontSize: '11px', padding: '3px 8px', whiteSpace: 'nowrap' }}>
+                                            Starts {new Date(exam.scheduledStartAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                        </span>
+                                    )}
+                                    {!exam.isMine && exam.createdByName && (
+                                        <span style={{ fontSize: '11px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                                            By {exam.createdByName}
+                                        </span>
+                                    )}
+                                </div>
 
                                 <div className="exam-card-meta">
-                                    <div className="meta-item">
-                                        <FileText size={15} />
-                                        <span>{exam.paperFilename || 'No paper attached'}</span>
+                                    <div className="meta-item" style={{ minWidth: 0 }}>
+                                        <FileText size={14} style={{ flexShrink: 0 }} />
+                                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={exam.paperFilename || 'No paper attached'}>
+                                            {exam.paperFilename || 'No paper attached'}
+                                        </span>
                                     </div>
                                     <div className="meta-item">
-                                        <Users size={15} />
+                                        <Users size={14} style={{ flexShrink: 0 }} />
                                         <span>{isLive ? (exam.activeStudents || 0) : (exam.totalStudents ?? exam.activeStudents ?? 0)} Candidates {isLive ? 'Live' : 'Participated'}</span>
                                     </div>
                                     <div className="meta-item">
-                                        <Clock size={15} />
+                                        <Clock size={14} style={{ flexShrink: 0 }} />
                                         <span>{exam.durationMinutes ? `${exam.durationMinutes} Mins` : 'Untimed'} &bull; {new Date(exam.createdAt).toLocaleDateString()}</span>
                                     </div>
                                     {exam.rules && (
-                                        <div className="meta-item" style={{ fontSize: '11px', color: 'var(--text-muted)', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
-                                            {exam.rules.detectCellPhone && <span className="md-badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', padding: '2px 7px' }}><Smartphone size={11} /><span>Mobile</span></span>}
-                                            {exam.rules.detectMultiplePersons && <span className="md-badge" style={{ background: 'var(--danger-soft)', color: 'var(--danger)', padding: '2px 7px' }}><Users size={11} /><span>Multi-Person</span></span>}
-                                            {exam.rules.enforceAppWhitelist && <span className="md-badge" style={{ background: 'var(--success-soft)', color: 'var(--success)', padding: '2px 7px' }}><Monitor size={11} /><span>Whitelist</span></span>}
-                                            {exam.rules.autoTerminateRiskScore > 0 && <span className="md-badge" style={{ background: 'var(--warning-soft)', color: 'var(--warning)', padding: '2px 7px' }}><AlertTriangle size={11} /><span>Alert Threshold ({exam.rules.autoTerminateRiskScore})</span></span>}
+                                        <div className="meta-item" style={{ fontSize: '11px', color: 'var(--text-muted)', flexWrap: 'wrap', gap: '5px', marginTop: '4px' }}>
+                                            {exam.rules.detectCellPhone && <span className="md-badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', padding: '2px 7px', whiteSpace: 'nowrap' }}><Smartphone size={11} /><span>Mobile</span></span>}
+                                            {exam.rules.detectMultiplePersons && <span className="md-badge" style={{ background: 'var(--danger-soft)', color: 'var(--danger)', padding: '2px 7px', whiteSpace: 'nowrap' }}><Users size={11} /><span>Multi-Person</span></span>}
+                                            {exam.rules.enforceAppWhitelist && <span className="md-badge" style={{ background: 'var(--success-soft)', color: 'var(--success)', padding: '2px 7px', whiteSpace: 'nowrap' }}><Monitor size={11} /><span>Whitelist</span></span>}
+                                            {exam.rules.autoTerminateRiskScore > 0 && <span className="md-badge" style={{ background: 'var(--warning-soft)', color: 'var(--warning)', padding: '2px 7px', whiteSpace: 'nowrap' }}><AlertTriangle size={11} /><span>Alert Threshold ({exam.rules.autoTerminateRiskScore})</span></span>}
                                         </div>
                                     )}
 
@@ -539,17 +543,17 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                         </details>
                                     )}
                                     {exam.allowedApplications && exam.allowedApplications.length > 0 ? (
-                                        <div className="meta-item" style={{ fontSize: '11px', color: 'var(--primary)', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
+                                        <div className="meta-item" style={{ fontSize: '11px', color: 'var(--primary)', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
                                             <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>Allowed Tools:</span>
                                             {exam.allowedApplications.map(app => (
-                                                <span key={app.executable} className="md-badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', padding: '1px 6px' }}>
+                                                <span key={app.executable} className="md-badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', padding: '2px 7px', whiteSpace: 'nowrap' }}>
                                                     {app.name || app.executable}
                                                 </span>
                                             ))}
                                         </div>
                                     ) : (
                                         <div className="meta-item" style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                                            <span className="md-badge" style={{ background: 'var(--bg-muted)', color: 'var(--text-muted)', padding: '2px 7px' }}>
+                                            <span className="md-badge" style={{ background: 'var(--bg-muted)', color: 'var(--text-muted)', padding: '2px 7px', whiteSpace: 'nowrap' }}>
                                                 <Lock size={11} />
                                                 <span>Strict Lockdown (0 External Apps)</span>
                                             </span>
@@ -557,14 +561,15 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                     )}
                                 </div>
 
-                                <div className="exam-card-actions">
+                                <div className="exam-card-actions" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'auto', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
                                     {(exam.status === 'draft' || exam.status === 'scheduled') && (
                                         <button
-                                            className="md-btn md-btn-outlined md-btn-sm"
+                                            className="md-btn md-btn-primary md-btn-sm"
+                                            style={{ width: '100%', justifyContent: 'center', whiteSpace: 'nowrap' }}
                                             onClick={() => handleUpdateStatus(exam._id, 'active')}
                                         >
                                             <Play size={14} />
-                                            <span>{exam.status === 'scheduled' ? 'Start Early' : 'Activate'}</span>
+                                            <span>{exam.status === 'scheduled' ? 'Start Exam Early' : 'Activate Exam'}</span>
                                         </button>
                                     )}
 
@@ -572,15 +577,12 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                         <>
                                             {exam.paperPath && !exam.paperReleased && (
                                                 <button
-                                                    className="md-btn md-btn-sm"
+                                                    className="md-btn md-btn-primary md-btn-sm"
                                                     style={{
-                                                        background: 'var(--primary-bg)',
-                                                        color: 'var(--text-on-color)',
-                                                        fontWeight: 600,
-                                                        border: 'none',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        gap: '6px'
+                                                        width: '100%',
+                                                        justifyContent: 'center',
+                                                        whiteSpace: 'nowrap',
+                                                        fontWeight: 600
                                                     }}
                                                     disabled={releasingMap[exam.examCode || exam._id]}
                                                     onClick={() => handleReleasePaper(exam.examCode || exam._id)}
@@ -589,20 +591,24 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                                     <span>{releasingMap[exam.examCode || exam._id] ? 'Releasing...' : 'Release Paper & Start Exam'}</span>
                                                 </button>
                                             )}
-                                            <button
-                                                className="md-btn md-btn-outlined md-btn-sm btn-end-exam"
-                                                onClick={() => setEndExamModalData({ id: exam._id, title: exam.title })}
-                                            >
-                                                <CheckCircle size={14} />
-                                                <span>End Exam</span>
-                                            </button>
-                                            <button
-                                                className="md-btn md-btn-primary md-btn-sm"
-                                                onClick={() => onSelectExamForMonitoring && onSelectExamForMonitoring(exam)}
-                                            >
-                                                <Eye size={14} />
-                                                <span>Live Monitor</span>
-                                            </button>
+                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', width: '100%' }}>
+                                                <button
+                                                    className="md-btn md-btn-outlined md-btn-sm btn-end-exam"
+                                                    style={{ justifyContent: 'center', whiteSpace: 'nowrap' }}
+                                                    onClick={() => setEndExamModalData({ id: exam._id, title: exam.title })}
+                                                >
+                                                    <CheckCircle size={14} />
+                                                    <span>End Exam</span>
+                                                </button>
+                                                <button
+                                                    className={`md-btn ${exam.paperPath && !exam.paperReleased ? 'md-btn-outlined' : 'md-btn-primary'} md-btn-sm`}
+                                                    style={{ justifyContent: 'center', whiteSpace: 'nowrap' }}
+                                                    onClick={() => onSelectExamForMonitoring && onSelectExamForMonitoring(exam)}
+                                                >
+                                                    <Eye size={14} />
+                                                    <span>Live Monitor</span>
+                                                </button>
+                                            </div>
                                         </>
                                     )}
 
@@ -610,7 +616,7 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                         <button
                                             className="md-btn md-btn-primary md-btn-sm"
                                             onClick={() => onSelectExamSummary && onSelectExamSummary(exam._id)}
-                                            style={{ width: '100%' }}
+                                            style={{ width: '100%', justifyContent: 'center', whiteSpace: 'nowrap' }}
                                         >
                                             <BarChart2 size={14} />
                                             <span>View Summary & Analytics</span>
