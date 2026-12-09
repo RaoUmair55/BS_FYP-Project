@@ -506,6 +506,8 @@ ipcMain.handle('get-buffer-status', /* Function purpose: Returns pending offline
   return violationBuffer.getBufferStatus();
 });
 
+const recentRendererFileAlerts = new Map();
+
 // Listen for test/pre-existing-file violations from renderer
 ipcMain.on('test-violation', /* Function purpose: Forwards authorized renderer alerts (dev test alerts or pre-existing file upload blocks). */ async (event, payload) => {
   if (!payload || typeof payload !== 'object') return;
@@ -514,6 +516,15 @@ ipcMain.on('test-violation', /* Function purpose: Forwards authorized renderer a
     console.warn('[Electron] Ignored renderer test-violation outside dev mode:', payload.type);
     return;
   }
+  const isFileUploadBlock = isPreExistingFileBlock && payload.details?.object_class === 'File Upload';
+  if (isFileUploadBlock) {
+    const dedupKey = `${activeSessionInfo.sessionId || payload.sessionId || ''}:${payload.details?.fileName || ''}`;
+    const now = Date.now();
+    if (now - (recentRendererFileAlerts.get(dedupKey) || 0) < 10000) {
+      return;
+    }
+    recentRendererFileAlerts.set(dedupKey, now);
+  }
   const safePayload = {
     sessionId: activeSessionInfo.sessionId || payload.sessionId,
     type: payload.type,
@@ -521,7 +532,8 @@ ipcMain.on('test-violation', /* Function purpose: Forwards authorized renderer a
     timestamp: payload.timestamp || new Date().toISOString(),
     details: payload.details
   };
-  if (mainWindow && !mainWindow.isDestroyed()) {
+  // Skip post-dialog screenshot for blocked File Upload attempts (file picker is already closed; metadata proves the block).
+  if (!isFileUploadBlock && mainWindow && !mainWindow.isDestroyed()) {
     try {
       const image = await mainWindow.webContents.capturePage();
       const screenshotsDir = getEvidenceDirs().screenshotDir;

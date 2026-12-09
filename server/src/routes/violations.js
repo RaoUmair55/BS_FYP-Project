@@ -148,6 +148,25 @@ router.post('/violation', requireViolationAuth, (req, res, next) => (
         }
         let windowError = eventWindowError(session, timestamp.getTime());
         if (windowError) return res.status(windowError.status).json({ error: windowError.error });
+
+        // Deduplicate rapid double-triggers for the same blocked pre-existing file upload within 15 seconds
+        const isFileUploadPreExistingBlock =
+            req.body.type === 'unauthorized_app' &&
+            details?.action === 'file_closed_require_new' &&
+            details?.object_class === 'File Upload';
+        if (isFileUploadPreExistingBlock && details?.fileName) {
+            const recentDup = await Violation.findOne({
+                sessionId,
+                type: 'unauthorized_app',
+                'details.action': 'file_closed_require_new',
+                'details.fileName': details.fileName,
+                timestamp: { $gte: new Date(timestamp.getTime() - 15000) }
+            });
+            if (recentDup) {
+                return res.status(200).json({ ...recentDup.toObject(), duplicate: true });
+            }
+        }
+
         const newViolation = new Violation({
             _id: id, eventId, deliveryFingerprint, sessionId, source, type: req.body.type, severity: numericSeverity, timestamp,
             receivedAt, receivedLate: session.status !== 'active' || Boolean(session.endTime && receivedAt > session.endTime), details,
@@ -155,9 +174,9 @@ router.post('/violation', requireViolationAuth, (req, res, next) => (
         });
         await newViolation.validate();
 
-        // Process screenshot file if provided
+        // Process screenshot file if provided (skip blank post-dialog screenshots for blocked File Upload attempts)
         const screenshotFile = (req.files && req.files['screenshot'] && req.files['screenshot'][0]) || req.file;
-        if (screenshotFile && screenshotFile.fieldname === 'screenshot') {
+        if (screenshotFile && screenshotFile.fieldname === 'screenshot' && !isFileUploadPreExistingBlock) {
             const uniqueFilename = `screenshot-${randomUUID()}-${path.basename(screenshotFile.originalname || 'snapshot.jpg')}`;
             const saved = await storageService.save(screenshotFile.buffer, uniqueFilename, 'screenshots');
             uploadedAssets.push(saved.path || saved.url);
