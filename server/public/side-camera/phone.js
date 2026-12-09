@@ -6,9 +6,9 @@ const PREVIEW_MS = 500, DETECTION_MS = 1000, HEARTBEAT_MS = 5000;
 const PREVIEW_WIDTH = 480, JPEG_QUALITY = 0.5, MAX_PREVIEW_BYTES = 60 * 1024;
 const MIN_LUMINANCE = 35, DARK_LUMINANCE = 24, FLAT_CONTRAST = 15, BLUR_SHARPNESS = 4.5, BLUR_MAX_CONTRAST = 28, STEADY_DEGREES = 5, PLACEMENT_MS = 3000;
 const HOLD_GRACE_MISSES = 1, WORKSTATION_ASSIST_DELAY_MS = 5000;
-const MOVED_DEGREES = 10, MOVED_MS = 3000, MOVED_COOLDOWN_MS = 60000, OBSTRUCTED_MS = 5000;
+const MOVED_DEGREES = 10, MOVED_MS = 3000, MOVED_COOLDOWN_MS = 30000, OBSTRUCTED_MS = 5000;
 const DETECTION_CONFIDENCE = 0.28, SENSOR_MAX_AGE_MS = 12000;
-const AI_MONITOR_MS = 2500, AI_CONFIRM_CHECKS = 2, ABSENT_CONFIRM_CHECKS = 2, AI_COOLDOWN_MS = 60000;
+const AI_MONITOR_MS = 2500, AI_CONFIRM_CHECKS = 2, ABSENT_CONFIRM_CHECKS = 2, AI_COOLDOWN_MS = 30000;
 
 const video = document.getElementById('camera'), button = document.getElementById('start');
 const message = document.getElementById('message'), connection = document.getElementById('connection');
@@ -425,7 +425,7 @@ function inspect() {
         obstructionReported = false;
     }
 
-    // Part 2: Low-frequency on-phone desk AI monitoring (~1 scan every 2.5s, 2-check confirmation, 60s cooldown)
+    // Part 2: Low-frequency on-phone desk AI monitoring (~1 scan every 2.5s, 2-check confirmation, 30s cooldown)
     if (detector && video.videoWidth && now - lastAiScanAt >= AI_MONITOR_MS) {
         lastAiScanAt = now;
         let detections = [];
