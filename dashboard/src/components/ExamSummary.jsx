@@ -56,6 +56,12 @@ const ExamSummary = ({ examId, onBack }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [selectedStudentSessionId, setSelectedStudentSessionId] = useState(null);
+    const [selectedModalTab, setSelectedModalTab] = useState(null);
+
+    const openStudentEvidence = (sessionId, tab = null) => {
+        setSelectedModalTab(tab);
+        setSelectedStudentSessionId(sessionId);
+    };
 
     const fetchSummary = async () => {
         setLoading(true);
@@ -208,11 +214,61 @@ const ExamSummary = ({ examId, onBack }) => {
                 </div>
             </div>
 
-            {summary.pendingLateEvidenceCount > 0 && (
-                <p role="status" style={{ color: 'var(--warning)', marginBottom: '20px' }}>
-                    {summary.pendingLateEvidenceCount} event(s) arrived after a candidate session ended and await review. Late evidence affects risk scores only after examiner confirmation.
-                </p>
-            )}
+            {summary.pendingLateEvidenceCount > 0 && (() => {
+                const lateSessions = sessions.filter(s => s.pendingLateEvidenceCount > 0);
+                return (
+                    <div
+                        role="status"
+                        className="no-print"
+                        style={{
+                            background: 'var(--warning-soft)',
+                            border: '1.5px solid var(--warning)',
+                            borderRadius: '10px',
+                            padding: '12px 16px',
+                            marginBottom: '20px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '10px'
+                        }}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--warning)', fontSize: '13px', fontWeight: 500 }}>
+                            <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+                            <span>
+                                <strong>{summary.pendingLateEvidenceCount} late event(s)</strong> arrived after a candidate session ended and await review. Late evidence affects risk scores only after examiner confirmation.
+                            </span>
+                        </div>
+                        {lateSessions.length > 0 && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                {lateSessions.map(s => (
+                                    <button
+                                        key={s.sessionId}
+                                        type="button"
+                                        onClick={() => openStudentEvidence(s.sessionId, 'evidence')}
+                                        style={{
+                                            background: 'var(--warning)',
+                                            color: '#ffffff',
+                                            border: 'none',
+                                            borderRadius: '6px',
+                                            padding: '6px 12px',
+                                            fontSize: '12px',
+                                            fontWeight: 600,
+                                            cursor: 'pointer',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '5px'
+                                        }}
+                                    >
+                                        <ExternalLink size={12} />
+                                        <span>Review {s.studentName || s.rollNumber || 'Candidate'} ({s.pendingLateEvidenceCount} late)</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                );
+            })()}
 
             {/* Aggregated Stat Cards Grid */}
             <div className="summary-stats-grid">
@@ -352,7 +408,11 @@ const ExamSummary = ({ examId, onBack }) => {
                             </thead>
                             <tbody>
                                 {sessions.map((s) => (
-                                    <tr key={s.sessionId} className="summary-table-row">
+                                    <tr
+                                        key={s.sessionId}
+                                        className="summary-table-row"
+                                        style={s.pendingLateEvidenceCount > 0 ? { background: 'var(--warning-soft)', boxShadow: 'inset 4px 0 0 var(--warning)' } : undefined}
+                                    >
                                         <td className="student-id-cell">
                                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                                                 <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '13.5px' }}>
@@ -387,7 +447,7 @@ const ExamSummary = ({ examId, onBack }) => {
                                                 <button 
                                                     type="button"
                                                     className="submission-badge submitted"
-                                                    onClick={() => setSelectedStudentSessionId(s.sessionId)}
+                                                    onClick={() => openStudentEvidence(s.sessionId, 'submission')}
                                                     style={{ cursor: 'pointer', border: 'none', font: 'inherit', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                                                     title="Click to view candidate submission script & files"
                                                 >
@@ -406,7 +466,7 @@ const ExamSummary = ({ examId, onBack }) => {
                                         <td className="no-print" style={{ textAlign: 'right' }}>
                                             <button 
                                                 className="evidence-action-btn"
-                                                onClick={() => setSelectedStudentSessionId(s.sessionId)}
+                                                onClick={() => openStudentEvidence(s.sessionId, s.pendingLateEvidenceCount > 0 ? 'evidence' : null)}
                                                 title="Review candidate screenshot & violation evidence"
                                             >
                                                 <ExternalLink size={14} />
@@ -436,7 +496,7 @@ const ExamSummary = ({ examId, onBack }) => {
                             </button>
                         </div>
                         <div className="modal-body" style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-                            <EvidenceViewer sessionId={selectedStudentSessionId} />
+                            <EvidenceViewer sessionId={selectedStudentSessionId} initialTab={selectedModalTab} />
                         </div>
                     </div>
                 </div>

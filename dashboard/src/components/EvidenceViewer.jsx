@@ -107,9 +107,9 @@ function getCategoryInfo(typeStr, details = {}) {
     return { key: 'other', label: 'Suspicious Activity', Icon: AlertTriangle, color: 'var(--warning)', badgeBg: 'var(--warning-soft)' };
 }
 
-export default function EvidenceViewer({ sessionId, liveViolations = [], secondaryCameraMeta = null }) {
+export default function EvidenceViewer({ sessionId, liveViolations = [], secondaryCameraMeta = null, initialTab = null }) {
     const { authFetch } = useAuth();
-    const [mainTab, setMainTab] = useState('submission'); // 'submission', 'evidence', 'identity'
+    const [mainTab, setMainTab] = useState(initialTab || 'submission'); // 'submission', 'evidence', 'identity'
     const [history, setHistory] = useState([]);
     const [loading, setLoading] = useState(false);
     const [sessionData, setSessionData] = useState(null);
@@ -273,13 +273,17 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
             .then(data => {
                 if (Array.isArray(data)) {
                     setSubmissions(data);
-                    if (data.length > 0) {
+                    if (data.length > 0 && !initialTab) {
                         setMainTab('submission');
                     }
                 }
             })
             .catch(err => console.error("Error fetching submissions:", err));
     };
+
+    useEffect(() => {
+        if (initialTab) setMainTab(initialTab);
+    }, [initialTab, sessionId]);
 
     useEffect(() => {
         fetchHistory();
@@ -543,6 +547,7 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
                     items: [],
                     maxSeverity: v.severity || 1,
                     unreviewedCount: 0,
+                    latePendingCount: 0,
                     latestTimestamp: v.timestamp
                 });
             }
@@ -555,13 +560,28 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
             if (!v.reviewed) {
                 bundle.unreviewedCount += 1;
             }
+            if (v.receivedLate && v.decision !== 'confirmed' && v.decision !== 'dismissed') {
+                bundle.latePendingCount += 1;
+            }
             if (new Date(v.timestamp) > new Date(bundle.latestTimestamp)) {
                 bundle.latestTimestamp = v.timestamp;
             }
         });
 
-        return Array.from(bundleMap.values()).sort((a, b) => b.maxSeverity - a.maxSeverity);
+        return Array.from(bundleMap.values()).sort((a, b) => (b.latePendingCount - a.latePendingCount) || (b.maxSeverity - a.maxSeverity));
     }, [filteredActiveViolations]);
+
+    // Auto-expand categories containing unreviewed late-arriving evidence so the teacher sees it immediately
+    useEffect(() => {
+        const lateKeys = categorizedBundles.filter(b => b.latePendingCount > 0).map(b => b.key);
+        if (lateKeys.length > 0) {
+            setExpandedCategoryKeys(prev => {
+                const next = new Set(prev);
+                lateKeys.forEach(k => next.add(k));
+                return next;
+            });
+        }
+    }, [categorizedBundles]);
 
     if (!sessionId) {
         return (
@@ -1356,6 +1376,18 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
                                                             {bundle.unreviewedCount} Needs Review
                                                         </span>
                                                     )}
+                                                    {bundle.latePendingCount > 0 && (
+                                                        <span style={{
+                                                            fontSize: '10.5px',
+                                                            fontWeight: 700,
+                                                            color: '#ffffff',
+                                                            background: 'var(--warning)',
+                                                            padding: '2px 8px',
+                                                            borderRadius: '10px'
+                                                        }}>
+                                                            {bundle.latePendingCount} Late Arrival
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
                                                     Latest: {new Date(bundle.latestTimestamp).toLocaleTimeString()} &bull; Severity: {bundle.maxSeverity} &bull; {snapshots.length} Snapshots
@@ -1383,21 +1415,37 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
                                                         : `${API_BASE_URL.replace(/\/$/, '')}/${v.screenshotPath.replace(/^\//, '')}`)
                                                     : null;
 
+                                                const isLatePending = Boolean(v.receivedLate && decision !== 'confirmed' && decision !== 'dismissed');
                                                 return (
                                                     <div 
                                                         key={v._id || vIdx}
                                                         style={{
-                                                            background: isReviewed ? 'var(--bg-base)' : 'var(--bg-surface)',
-                                                            border: isReviewed ? '1px solid var(--border-color)' : '1px solid var(--primary)',
+                                                            background: isLatePending ? 'var(--warning-soft)' : isReviewed ? 'var(--bg-base)' : 'var(--bg-surface)',
+                                                            border: isLatePending ? '1.5px solid var(--warning)' : isReviewed ? '1px solid var(--border-color)' : '1px solid var(--primary)',
+                                                            borderLeft: isLatePending ? '5px solid var(--warning)' : undefined,
                                                             borderRadius: '6px',
                                                             padding: '10px 14px'
                                                         }}
                                                     >
                                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                                                                 <span style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--text-main)' }}>
                                                                     #{vIdx + 1} &bull; {formatType(v.type, v.details)} · {violationSourceLabel(v.source)}
                                                                 </span>
+                                                                {v.receivedLate && (
+                                                                    <span style={{
+                                                                        fontSize: '10px',
+                                                                        fontWeight: 800,
+                                                                        textTransform: 'uppercase',
+                                                                        letterSpacing: '0.04em',
+                                                                        color: '#ffffff',
+                                                                        background: 'var(--warning)',
+                                                                        padding: '2px 7px',
+                                                                        borderRadius: '4px'
+                                                                    }}>
+                                                                        Late Arrival
+                                                                    </span>
+                                                                )}
                                                                 <span className="md-badge" style={{ fontSize: '10.5px' }}>
                                                                     Sev {v.severity}
                                                                 </span>
