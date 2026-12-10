@@ -52,22 +52,28 @@ router.post('/', requireAuth, handleUpload, async (req, res) => {
     try {
         const { title, status, durationMinutes, rules, scheduledStartAt } = req.body;
         if (req.body.requireSecondaryCamera !== undefined && ![true, false, 'true', 'false'].includes(req.body.requireSecondaryCamera)) return res.status(400).json({ error: 'Invalid side-camera requirement' });
-        let examCode = req.body.examCode ? req.body.examCode.trim().toUpperCase() : null;
+        if (req.body.examCode !== undefined && req.body.examCode !== null && req.body.examCode !== '') {
+            if (typeof req.body.examCode !== 'string' || !/^[A-Za-z0-9-]{3,32}$/.test(req.body.examCode.trim())) {
+                return res.status(400).json({ error: 'Invalid exam code' });
+            }
+        }
+        let examCode = (typeof req.body.examCode === 'string' && req.body.examCode.trim())
+            ? req.body.examCode.trim().toUpperCase()
+            : null;
 
-        if (typeof title !== 'string' || !title.trim()) {
-            return res.status(400).json({ error: 'Exam title is required.' });
+        if (typeof title !== 'string' || !title.trim() || title.trim().length > 200) {
+            return res.status(400).json({ error: 'Exam title is required (max 200 characters).' });
         }
         if (status && !['draft', 'scheduled', 'active', 'completed'].includes(status)) return res.status(400).json({ error: 'Invalid exam status' });
         let parsedScheduledStart = null;
         if (status === 'scheduled') {
-            if (!scheduledStartAt) return res.status(400).json({ error: 'Scheduled start date and time is required.' });
+            if (typeof scheduledStartAt !== 'string' || !scheduledStartAt.trim()) return res.status(400).json({ error: 'Scheduled start date and time is required.' });
             const dt = new Date(scheduledStartAt);
             if (Number.isNaN(dt.getTime())) return res.status(400).json({ error: 'Invalid scheduled start date/time.' });
             if (dt.getTime() <= Date.now() - 60_000) return res.status(400).json({ error: 'Scheduled start time must be in the future.' });
             parsedScheduledStart = dt;
         }
         if (durationMinutes !== undefined && (!Number.isInteger(Number(durationMinutes)) || Number(durationMinutes) < 1 || Number(durationMinutes) > 720)) return res.status(400).json({ error: 'Invalid exam duration' });
-        if (req.body.examCode && (typeof req.body.examCode !== 'string' || !/^[A-Za-z0-9-]{3,32}$/.test(req.body.examCode))) return res.status(400).json({ error: 'Invalid exam code' });
 
         if (!examCode) {
             examCode = generateRandomExamCode();

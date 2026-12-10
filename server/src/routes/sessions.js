@@ -60,7 +60,7 @@ router.get('/active', requireAuth, async (req, res) => {
             examId: { $in: activeExamCodes }
         };
 
-        if (req.query.examId) {
+        if (typeof req.query.examId === 'string' && req.query.examId.trim()) {
             const requestedCode = req.query.examId.trim();
             const matchesActive = activeExamCodes.some(r => r.test(requestedCode));
             if (!matchesActive) {

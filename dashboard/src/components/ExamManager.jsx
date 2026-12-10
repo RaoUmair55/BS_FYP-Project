@@ -188,8 +188,28 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
 
     const handleCreateExam = async (e) => {
         e.preventDefault();
-        if (!title.trim()) {
+        const cleanTitle = title.trim();
+        if (!cleanTitle) {
             setFormError('Exam title is required.');
+            return;
+        }
+        if (cleanTitle.length > 200) {
+            setFormError('Exam title must be 200 characters or fewer.');
+            return;
+        }
+        const cleanCode = customCode.trim().toUpperCase();
+        if (cleanCode && (!/^[A-Z0-9-]{3,32}$/.test(cleanCode) || !/[A-Z0-9]/.test(cleanCode))) {
+            setFormError('Custom exam code must be 3–32 letters, numbers, or hyphens.');
+            return;
+        }
+        const parsedDuration = Number(durationMinutes);
+        if (!Number.isInteger(parsedDuration) || parsedDuration < 1 || parsedDuration > 720) {
+            setFormError('Duration must be a whole number between 1 and 720 minutes.');
+            return;
+        }
+        const parsedRiskThreshold = Number(autoTerminateRiskScore);
+        if (!Number.isFinite(parsedRiskThreshold) || parsedRiskThreshold < 0 || parsedRiskThreshold > 100) {
+            setFormError('Alert risk threshold must be a number between 0 and 100.');
             return;
         }
 
@@ -198,29 +218,35 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
 
         try {
             const formData = new FormData();
-            formData.append('title', title.trim());
-            if (customCode.trim()) {
-                formData.append('examCode', customCode.trim().toUpperCase());
+            formData.append('title', cleanTitle);
+            if (cleanCode) {
+                formData.append('examCode', cleanCode);
             }
             formData.append('status', status);
             if (status === 'scheduled') {
                 if (!scheduledStartAt) {
                     setFormError('Please select a scheduled start date and time.');
-                    setCreating(false);
+                    setSubmitting(false);
                     return;
                 }
-                formData.append('scheduledStartAt', new Date(scheduledStartAt).toISOString());
+                const parsedDt = new Date(scheduledStartAt);
+                if (Number.isNaN(parsedDt.getTime())) {
+                    setFormError('Please enter a valid scheduled start date and time.');
+                    setSubmitting(false);
+                    return;
+                }
+                formData.append('scheduledStartAt', parsedDt.toISOString());
             }
             formData.append('examType', examType);
             formData.append('requireSecondaryCamera', String(requireSecondaryCamera));
-            formData.append('durationMinutes', durationMinutes);
+            formData.append('durationMinutes', String(parsedDuration));
             formData.append('rules', JSON.stringify({
                 detectCellPhone: examType === 'physical_lab' ? false : detectCellPhone,
                 detectMultiplePersons: examType === 'physical_lab' ? false : detectMultiplePersons,
                 enforceAppWhitelist,
                 permittedFiles: permittedFiles.split(/\r?\n/).map(file => file.trim()).filter(Boolean),
                 detectLookingAway: examType === 'physical_lab' ? false : detectLookingAway,
-                autoTerminateRiskScore: Number(autoTerminateRiskScore)
+                autoTerminateRiskScore: parsedRiskThreshold
             }));
 
             if (paperFile) {
@@ -231,7 +257,7 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                 const rolls = parseRollNumbers(allowedRollNumbersText);
                 if (rolls.length === 0) {
                     setFormError('Please enter or import at least one allowed roll number, or allow Everyone.');
-                    setCreating(false);
+                    setSubmitting(false);
                     return;
                 }
                 formData.append('allowedRollNumbers', JSON.stringify(rolls));
@@ -632,568 +658,568 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
             {/* End Exam Confirmation Dialog Modal */}
             {endExamModalData && (
                 <ModalPortal>
-                <div className="md-modal-overlay" onClick={() => setEndExamModalData(null)}>
-                    <div className="md-modal-card" style={{ maxWidth: '440px' }} onClick={(e) => e.stopPropagation()}>
-                        <div className="md-modal-header" style={{ borderBottom: 'none', paddingBottom: '0' }}>
-                            <h3 style={{ color: 'var(--risk-high)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <AlertCircle size={20} /> End Exam Session?
-                            </h3>
-                            <button className="md-icon-btn" onClick={() => setEndExamModalData(null)}>
-                                <X size={20} />
-                            </button>
-                        </div>
-                        <div style={{ padding: '16px 0', color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.5' }}>
-                            Are you sure you want to end <strong>"{endExamModalData.title}"</strong>?
-                            <p style={{ marginTop: '8px', color: 'var(--text-primary)', fontWeight: '500' }}>
-                                Students will no longer be able to join or submit answers. All active candidate sessions will be finalized into historical archives.
-                            </p>
-                        </div>
-                        <div className="md-modal-actions" style={{ paddingTop: '8px' }}>
-                            <button className="md-btn md-btn-text" onClick={() => setEndExamModalData(null)}>
-                                Cancel
-                            </button>
-                            <button
-                                className="md-btn md-btn-danger"
-                                onClick={() => handleUpdateStatus(endExamModalData.id, 'completed')}
-                            >
-                                Confirm End Exam
-                            </button>
+                    <div className="md-modal-overlay" onClick={() => setEndExamModalData(null)}>
+                        <div className="md-modal-card" style={{ maxWidth: '440px' }} onClick={(e) => e.stopPropagation()}>
+                            <div className="md-modal-header" style={{ borderBottom: 'none', paddingBottom: '0' }}>
+                                <h3 style={{ color: 'var(--risk-high)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <AlertCircle size={20} /> End Exam Session?
+                                </h3>
+                                <button className="md-icon-btn" onClick={() => setEndExamModalData(null)}>
+                                    <X size={20} />
+                                </button>
+                            </div>
+                            <div style={{ padding: '16px 0', color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.5' }}>
+                                Are you sure you want to end <strong>"{endExamModalData.title}"</strong>?
+                                <p style={{ marginTop: '8px', color: 'var(--text-primary)', fontWeight: '500' }}>
+                                    Students will no longer be able to join or submit answers. All active candidate sessions will be finalized into historical archives.
+                                </p>
+                            </div>
+                            <div className="md-modal-actions" style={{ paddingTop: '8px' }}>
+                                <button className="md-btn md-btn-text" onClick={() => setEndExamModalData(null)}>
+                                    Cancel
+                                </button>
+                                <button
+                                    className="md-btn md-btn-danger"
+                                    onClick={() => handleUpdateStatus(endExamModalData.id, 'completed')}
+                                >
+                                    Confirm End Exam
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
                 </ModalPortal>
             )}
 
             {/* Delete Exam Confirmation Dialog Modal */}
             {deleteExamModalData && (
                 <ModalPortal>
-                <div className="md-modal-overlay" onClick={() => setDeleteExamModalData(null)}>
-                    <div className="md-modal-card" style={{ maxWidth: '440px' }} onClick={(e) => e.stopPropagation()}>
-                        <div className="md-modal-header" style={{ borderBottom: 'none', paddingBottom: '0' }}>
-                            <h3 style={{ color: 'var(--risk-high)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <Trash2 size={20} /> Delete Exam?
-                            </h3>
-                            <button className="md-icon-btn" onClick={() => setDeleteExamModalData(null)}>
-                                <X size={20} />
-                            </button>
-                        </div>
-                        <div style={{ padding: '16px 0', color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.5' }}>
-                            Are you sure you want to delete <strong>"{deleteExamModalData.title}"</strong> ({deleteExamModalData.code})?
-                            <p style={{ marginTop: '8px', color: 'var(--risk-high)', fontWeight: '500' }}>
-                                This will permanently delete this exam and clean up its question paper. This action cannot be undone.
-                            </p>
-                        </div>
-                        <div className="md-modal-actions" style={{ paddingTop: '8px' }}>
-                            <button className="md-btn md-btn-text" onClick={() => setDeleteExamModalData(null)}>
-                                Cancel
-                            </button>
-                            <button
-                                className="md-btn md-btn-danger"
-                                onClick={() => handleDeleteExam(deleteExamModalData.id)}
-                            >
-                                Confirm Delete
-                            </button>
+                    <div className="md-modal-overlay" onClick={() => setDeleteExamModalData(null)}>
+                        <div className="md-modal-card" style={{ maxWidth: '440px' }} onClick={(e) => e.stopPropagation()}>
+                            <div className="md-modal-header" style={{ borderBottom: 'none', paddingBottom: '0' }}>
+                                <h3 style={{ color: 'var(--risk-high)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <Trash2 size={20} /> Delete Exam?
+                                </h3>
+                                <button className="md-icon-btn" onClick={() => setDeleteExamModalData(null)}>
+                                    <X size={20} />
+                                </button>
+                            </div>
+                            <div style={{ padding: '16px 0', color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.5' }}>
+                                Are you sure you want to delete <strong>"{deleteExamModalData.title}"</strong> ({deleteExamModalData.code})?
+                                <p style={{ marginTop: '8px', color: 'var(--risk-high)', fontWeight: '500' }}>
+                                    This will permanently delete this exam and clean up its question paper. This action cannot be undone.
+                                </p>
+                            </div>
+                            <div className="md-modal-actions" style={{ paddingTop: '8px' }}>
+                                <button className="md-btn md-btn-text" onClick={() => setDeleteExamModalData(null)}>
+                                    Cancel
+                                </button>
+                                <button
+                                    className="md-btn md-btn-danger"
+                                    onClick={() => handleDeleteExam(deleteExamModalData.id)}
+                                >
+                                    Confirm Delete
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
                 </ModalPortal>
             )}
 
             {/* Create Exam Modal */}
             {showModal && (
                 <ModalPortal>
-                <div className="md-modal-overlay" onClick={() => !submitting && setShowModal(false)}>
-                    <div
-                        className="md-modal-card"
-                        style={{
-                            maxWidth: '820px',
-                            width: '94vw',
-                            maxHeight: '90vh',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            padding: 0,
-                            overflow: 'hidden'
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="md-modal-header" style={{ padding: '20px 24px 16px', marginBottom: 0, borderBottom: '1px solid var(--border-subtle)', flexShrink: 0 }}>
-                            <div>
-                                <h3 style={{ margin: 0 }}>Create New Exam</h3>
-                                <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-muted)' }}>
-                                    Configure exam details, proctoring mode, and optional permitted tools.
-                                </p>
+                    <div className="md-modal-overlay" onClick={() => !submitting && setShowModal(false)}>
+                        <div
+                            className="md-modal-card"
+                            style={{
+                                maxWidth: '820px',
+                                width: '94vw',
+                                maxHeight: '90vh',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                padding: 0,
+                                overflow: 'hidden'
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="md-modal-header" style={{ padding: '20px 24px 16px', marginBottom: 0, borderBottom: '1px solid var(--border-subtle)', flexShrink: 0 }}>
+                                <div>
+                                    <h3 style={{ margin: 0 }}>Create New Exam</h3>
+                                    <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                                        Configure exam details, proctoring mode, and optional permitted tools.
+                                    </p>
+                                </div>
+                                <button className="md-icon-btn" onClick={() => setShowModal(false)} aria-label="Close">
+                                    <X size={20} />
+                                </button>
                             </div>
-                            <button className="md-icon-btn" onClick={() => setShowModal(false)} aria-label="Close">
-                                <X size={20} />
-                            </button>
-                        </div>
 
-                        <form onSubmit={handleCreateExam} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-                            <div style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                                {formError && (
-                                    <div className="md-alert md-alert-error" style={{ margin: 0 }}>
-                                        <AlertCircle size={16} />
-                                        <span>{formError}</span>
-                                    </div>
-                                )}
-
-                                {/* Section 1: Exam Basics */}
-                                <div style={{
-                                    background: 'var(--bg-subtle)',
-                                    border: '1px solid var(--border-subtle)',
-                                    borderRadius: '12px',
-                                    padding: '16px 18px',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    gap: '14px'
-                                }}>
-                                    <div style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                                        1. Exam Details
-                                    </div>
-
-                                    <div className="md-form-group" style={{ marginBottom: 0 }}>
-                                        <label>Exam Title *</label>
-                                        <input
-                                            type="text"
-                                            className="md-input"
-                                            placeholder="e.g. Computer Science CS101 Midterm Exam"
-                                            value={title}
-                                            onChange={(e) => setTitle(e.target.value)}
-                                            required
-                                        />
-                                    </div>
-
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '12px' }}>
-                                        <div className="md-form-group" style={{ marginBottom: 0 }}>
-                                            <label>Exam Code (Optional)</label>
-                                            <input
-                                                type="text"
-                                                className="md-input"
-                                                placeholder="Auto-generated if empty"
-                                                value={customCode}
-                                                onChange={(e) => setCustomCode(e.target.value)}
-                                            />
-                                        </div>
-
-                                        <div className="md-form-group" style={{ marginBottom: 0 }}>
-                                            <label>Duration</label>
-                                            <select
-                                                className="md-select"
-                                                value={durationMinutes}
-                                                onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                                            >
-                                                <option value={30}>30 Minutes</option>
-                                                <option value={60}>60 Minutes (1 Hour)</option>
-                                                <option value={90}>90 Minutes (1.5 Hours)</option>
-                                                <option value={120}>120 Minutes (2 Hours)</option>
-                                            </select>
-                                        </div>
-
-                                        <div className="md-form-group" style={{ marginBottom: 0 }}>
-                                            <label>Initial Status</label>
-                                            <select
-                                                className="md-select"
-                                                value={status}
-                                                onChange={(e) => setStatus(e.target.value)}
-                                            >
-                                                <option value="active">Active (Ready Now)</option>
-                                                <option value="scheduled">Scheduled (Auto-Start Later)</option>
-                                                <option value="draft">Draft (Save for Later)</option>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    {status === 'scheduled' && (
-                                        <div className="md-form-group" style={{ marginTop: '12px', marginBottom: 0 }}>
-                                            <label>Scheduled Start Date &amp; Time *</label>
-                                            <input
-                                                type="datetime-local"
-                                                className="md-input"
-                                                value={scheduledStartAt}
-                                                onChange={(e) => setScheduledStartAt(e.target.value)}
-                                                required
-                                            />
-                                            {scheduledStartAt && !Number.isNaN(new Date(scheduledStartAt).getTime()) && (
-                                                <div style={{ fontSize: '11.5px', color: 'var(--primary)', marginTop: '5px', fontWeight: 500 }}>
-                                                    Auto-starts {new Date(scheduledStartAt).toLocaleString()} · Auto-ends {new Date(new Date(scheduledStartAt).getTime() + (Number(durationMinutes) || 60) * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                                </div>
-                                            )}
+                            <form onSubmit={handleCreateExam} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+                                <div style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                                    {formError && (
+                                        <div className="md-alert md-alert-error" style={{ margin: 0 }}>
+                                            <AlertCircle size={16} />
+                                            <span>{formError}</span>
                                         </div>
                                     )}
 
-                                    <div className="md-form-group" style={{ marginBottom: 0 }}>
-                                        <label>Question Paper (PDF / DOCX, Optional)</label>
-                                        <input
-                                            type="file"
-                                            className="md-file-input"
-                                            accept=".pdf,.docx,.doc"
-                                            onChange={(e) => setPaperFile(e.target.files[0] || null)}
-                                        />
-                                    </div>
-
-                                    <div className="md-form-group" style={{ marginBottom: 0 }}>
-                                        <label>Candidate Access</label>
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                                            <button
-                                                type="button"
-                                                onClick={() => setRestrictToAllowedStudents(false)}
-                                                style={{
-                                                    padding: '9px 12px',
-                                                    borderRadius: '8px',
-                                                    fontSize: '12.5px',
-                                                    fontWeight: 600,
-                                                    cursor: 'pointer',
-                                                    textAlign: 'left',
-                                                    border: !restrictToAllowedStudents ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
-                                                    background: !restrictToAllowedStudents ? 'var(--primary-soft)' : 'var(--bg-card)',
-                                                    color: !restrictToAllowedStudents ? 'var(--primary)' : 'var(--text-main)'
-                                                }}
-                                            >
-                                                Everyone with Exam Code
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setRestrictToAllowedStudents(true)}
-                                                style={{
-                                                    padding: '9px 12px',
-                                                    borderRadius: '8px',
-                                                    fontSize: '12.5px',
-                                                    fontWeight: 600,
-                                                    cursor: 'pointer',
-                                                    textAlign: 'left',
-                                                    border: restrictToAllowedStudents ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
-                                                    background: restrictToAllowedStudents ? 'var(--primary-soft)' : 'var(--bg-card)',
-                                                    color: restrictToAllowedStudents ? 'var(--primary)' : 'var(--text-main)'
-                                                }}
-                                            >
-                                                Allowed Roll Numbers Only
-                                            </button>
-                                        </div>
-
-                                        {restrictToAllowedStudents && (
-                                            <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                                                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                                                        Paste roll numbers (one per line or comma-separated) · <strong>{parseRollNumbers(allowedRollNumbersText).length}</strong> loaded
-                                                    </span>
-                                                    <label className="md-btn md-btn-outlined md-btn-sm" style={{ cursor: 'pointer', fontSize: '11.5px', padding: '4px 10px' }}>
-                                                        Import CSV / TXT
-                                                        <input type="file" accept=".csv,.txt" onChange={handleRosterCsvImport} style={{ display: 'none' }} />
-                                                    </label>
-                                                </div>
-                                                <textarea
-                                                    className="md-input"
-                                                    rows={3}
-                                                    placeholder={"233163\n233164\nFA22-BCS-042"}
-                                                    value={allowedRollNumbersText}
-                                                    onChange={(e) => setAllowedRollNumbersText(e.target.value)}
-                                                    style={{ fontFamily: 'monospace', fontSize: '12.5px', resize: 'vertical' }}
-                                                />
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Section 2: Environment & Proctoring */}
-                                <div style={{
-                                    background: 'var(--bg-subtle)',
-                                    border: '1px solid var(--border-subtle)',
-                                    borderRadius: '12px',
-                                    padding: '16px 18px',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    gap: '14px'
-                                }}>
-                                    <div style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                                        2. Proctoring Mode &amp; AI Rules
-                                    </div>
-
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                                        <div
-                                            onClick={() => setExamType('online')}
-                                            style={{
-                                                border: examType === 'online' ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
-                                                background: examType === 'online' ? 'var(--primary-soft)' : 'var(--bg-card)',
-                                                borderRadius: '10px',
-                                                padding: '12px 14px',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.15s ease'
-                                            }}
-                                        >
-                                            <div style={{ fontWeight: 600, fontSize: '13.5px', color: examType === 'online' ? 'var(--primary)' : 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '7px' }}>
-                                                <Globe size={15} />
-                                                <span>Remote Online Exam</span>
-                                            </div>
-                                            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px', lineHeight: 1.4 }}>
-                                                Webcam AI, Kiosk Lockdown &amp; Optional Side Camera. Ideal for remote exams.
-                                            </div>
-                                        </div>
-
-                                        <div
-                                            onClick={() => setExamType('physical_lab')}
-                                            style={{
-                                                border: examType === 'physical_lab' ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
-                                                background: examType === 'physical_lab' ? 'var(--primary-soft)' : 'var(--bg-card)',
-                                                borderRadius: '10px',
-                                                padding: '12px 14px',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.15s ease'
-                                            }}
-                                        >
-                                            <div style={{ fontWeight: 600, fontSize: '13.5px', color: examType === 'physical_lab' ? 'var(--primary)' : 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '7px' }}>
-                                                <Building2 size={15} />
-                                                <span>On-Campus Lab Exam</span>
-                                            </div>
-                                            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px', lineHeight: 1.4 }}>
-                                                No Webcam Needed. USB Guard, Clipboard Block &amp; Process Lockdown.
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {examType === 'online' && (
-                                        <label style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            gap: '12px',
-                                            padding: '11px 14px',
-                                            borderRadius: '10px',
-                                            border: requireSecondaryCamera ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
-                                            background: requireSecondaryCamera ? 'var(--primary-soft)' : 'var(--bg-card)',
-                                            cursor: 'pointer'
-                                        }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                                <Smartphone size={16} style={{ color: requireSecondaryCamera ? 'var(--primary)' : 'var(--text-muted)', flexShrink: 0 }} />
-                                                <div>
-                                                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>
-                                                        Require Secondary Phone Side-Camera
-                                                    </div>
-                                                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                                                        QR-paired desk camera with on-device AI · snapshots on alerts only (no live stream)
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <input
-                                                type="checkbox"
-                                                checked={requireSecondaryCamera}
-                                                onChange={(e) => setRequireSecondaryCamera(e.target.checked)}
-                                                style={{ accentColor: 'var(--primary)', width: '16px', height: '16px', cursor: 'pointer' }}
-                                            />
-                                        </label>
-                                    )}
-
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '13px', paddingTop: '4px' }}>
-                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
-                                            <input type="checkbox" checked={detectCellPhone} onChange={(e) => setDetectCellPhone(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
-                                            <Smartphone size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                                            <span>Mobile Phone AI Detection</span>
-                                        </label>
-
-                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
-                                            <input type="checkbox" checked={detectMultiplePersons} onChange={(e) => setDetectMultiplePersons(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
-                                            <Users size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                                            <span>Multiple Persons Detection</span>
-                                        </label>
-
-                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
-                                            <input type="checkbox" checked={enforceAppWhitelist} onChange={(e) => setEnforceAppWhitelist(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
-                                            <Monitor size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                                            <span>App Whitelist Enforcement</span>
-                                        </label>
-
-                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
-                                            <input type="checkbox" checked={detectLookingAway} onChange={(e) => setDetectLookingAway(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
-                                            <Eye size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                                            <span>Gaze / Looking Away Alerts</span>
-                                        </label>
-                                    </div>
-
-                                    <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: '12px', alignItems: 'center' }}>
-                                        <label style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px', margin: 0 }}>
-                                            <AlertTriangle size={14} style={{ color: 'var(--warning)', flexShrink: 0 }} />
-                                            <span>High-Risk Review Threshold</span>
-                                        </label>
-                                        <select
-                                            className="md-select"
-                                            value={autoTerminateRiskScore}
-                                            onChange={(e) => setAutoTerminateRiskScore(Number(e.target.value))}
-                                            style={{ fontSize: '12.5px', padding: '7px 10px' }}
-                                        >
-                                            <option value={60}>High Sensitivity (Risk &ge; 60)</option>
-                                            <option value={75}>Standard Sensitivity (Risk &ge; 75 · Default)</option>
-                                            <option value={90}>Low Sensitivity (Risk &ge; 90)</option>
-                                            <option value={0}>Standard Alerts Only</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                {/* Section 3: Collapsible Permitted Software & Files */}
-                                <details
-                                    style={{
+                                    {/* Section 1: Exam Basics */}
+                                    <div style={{
                                         background: 'var(--bg-subtle)',
                                         border: '1px solid var(--border-subtle)',
                                         borderRadius: '12px',
-                                        padding: '14px 18px'
-                                    }}
-                                >
-                                    <summary style={{
+                                        padding: '16px 18px',
                                         display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        cursor: 'pointer',
-                                        listStyle: 'none',
-                                        userSelect: 'none'
+                                        flexDirection: 'column',
+                                        gap: '14px'
                                     }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '13.5px', color: 'var(--text-main)' }}>
-                                            <Monitor size={15} style={{ color: 'var(--primary)' }} />
-                                            <span>3. Permitted Software &amp; Approved Files (Optional)</span>
-                                        </div>
-                                        <span style={{
-                                            fontSize: '11.5px',
-                                            fontWeight: 600,
-                                            padding: '3px 9px',
-                                            borderRadius: '999px',
-                                            background: allowedApps.length > 0 ? 'var(--success-soft)' : 'var(--bg-card)',
-                                            color: allowedApps.length > 0 ? 'var(--success-text)' : 'var(--text-muted)',
-                                            border: '1px solid var(--border-subtle)'
-                                        }}>
-                                            {allowedApps.length > 0 ? `${allowedApps.length} Tools Permitted` : 'Full Lockdown (Click to Configure)'}
-                                        </span>
-                                    </summary>
-
-                                    <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                        <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0 }}>
-                                            Leave empty for strict Kiosk Lockdown, or pick tools students are allowed to open during this exam.
-                                        </p>
-
-                                        {/* Preset Tiles */}
-                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '8px' }}>
-                                            {SOFTWARE_PRESETS.map((preset) => {
-                                                const isSelected = allowedApps.some(a => a.executable.toLowerCase() === preset.executable.toLowerCase());
-                                                const PresetIcon = preset.Icon;
-                                                return (
-                                                    <div
-                                                        key={preset.id}
-                                                        onClick={() => togglePresetApp(preset)}
-                                                        style={{
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            gap: '8px',
-                                                            padding: '8px 10px',
-                                                            borderRadius: '8px',
-                                                            border: isSelected ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
-                                                            background: isSelected ? 'var(--primary-soft)' : 'var(--bg-card)',
-                                                            cursor: 'pointer',
-                                                            userSelect: 'none',
-                                                            transition: 'all 0.15s ease'
-                                                        }}
-                                                    >
-                                                        <PresetIcon size={15} style={{ color: isSelected ? 'var(--primary)' : 'var(--text-muted)', flexShrink: 0 }} />
-                                                        <div style={{ flex: 1, overflow: 'hidden' }}>
-                                                            <div style={{ fontSize: '12px', fontWeight: isSelected ? 600 : 500, color: isSelected ? 'var(--primary)' : 'var(--text-main)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
-                                                                {preset.name}
-                                                            </div>
-                                                            <div style={{ fontSize: '10px', color: isSelected ? 'var(--primary)' : 'var(--text-muted)' }}>
-                                                                {preset.executable}
-                                                            </div>
-                                                        </div>
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={isSelected}
-                                                            onChange={() => { }}
-                                                            style={{ cursor: 'pointer', accentColor: 'var(--primary)' }}
-                                                        />
-                                                    </div>
-                                                );
-                                            })}
+                                        <div style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+                                            1. Exam Details
                                         </div>
 
-                                        {/* Custom Executable Adder */}
-                                        <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
-                                            <div style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-main)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                                                <Plus size={13} />
-                                                <span>Add Custom Application</span>
+                                        <div className="md-form-group" style={{ marginBottom: 0 }}>
+                                            <label>Exam Title *</label>
+                                            <input
+                                                type="text"
+                                                className="md-input"
+                                                placeholder="e.g. Computer Science CS101 Midterm Exam"
+                                                value={title}
+                                                onChange={(e) => setTitle(e.target.value)}
+                                                required
+                                            />
+                                        </div>
+
+                                        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '12px' }}>
+                                            <div className="md-form-group" style={{ marginBottom: 0 }}>
+                                                <label>Exam Code (Optional)</label>
+                                                <input
+                                                    type="text"
+                                                    className="md-input"
+                                                    placeholder="Auto-generated if empty"
+                                                    value={customCode}
+                                                    onChange={(e) => setCustomCode(e.target.value)}
+                                                />
                                             </div>
-                                            <div style={{ display: 'flex', gap: '8px' }}>
+
+                                            <div className="md-form-group" style={{ marginBottom: 0 }}>
+                                                <label>Duration</label>
+                                                <select
+                                                    className="md-select"
+                                                    value={durationMinutes}
+                                                    onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                                                >
+                                                    <option value={30}>30 Minutes</option>
+                                                    <option value={60}>60 Minutes (1 Hour)</option>
+                                                    <option value={90}>90 Minutes (1.5 Hours)</option>
+                                                    <option value={120}>120 Minutes (2 Hours)</option>
+                                                </select>
+                                            </div>
+
+                                            <div className="md-form-group" style={{ marginBottom: 0 }}>
+                                                <label>Initial Status</label>
+                                                <select
+                                                    className="md-select"
+                                                    value={status}
+                                                    onChange={(e) => setStatus(e.target.value)}
+                                                >
+                                                    <option value="active">Active (Ready Now)</option>
+                                                    <option value="scheduled">Scheduled (Auto-Start Later)</option>
+                                                    <option value="draft">Draft (Save for Later)</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        {status === 'scheduled' && (
+                                            <div className="md-form-group" style={{ marginTop: '12px', marginBottom: 0 }}>
+                                                <label>Scheduled Start Date &amp; Time *</label>
                                                 <input
-                                                    type="text"
+                                                    type="datetime-local"
                                                     className="md-input"
-                                                    placeholder="Software Name (e.g. Packet Tracer)"
-                                                    value={customAppName}
-                                                    onChange={(e) => setCustomAppName(e.target.value)}
-                                                    style={{ fontSize: '12px', padding: '7px 10px' }}
+                                                    value={scheduledStartAt}
+                                                    onChange={(e) => setScheduledStartAt(e.target.value)}
+                                                    required
                                                 />
-                                                <input
-                                                    type="text"
-                                                    className="md-input"
-                                                    placeholder="Executable (e.g. packettracer.exe)"
-                                                    value={customAppExe}
-                                                    onChange={(e) => setCustomAppExe(e.target.value)}
-                                                    style={{ fontSize: '12px', padding: '7px 10px' }}
-                                                />
+                                                {scheduledStartAt && !Number.isNaN(new Date(scheduledStartAt).getTime()) && (
+                                                    <div style={{ fontSize: '11.5px', color: 'var(--primary)', marginTop: '5px', fontWeight: 500 }}>
+                                                        Auto-starts {new Date(scheduledStartAt).toLocaleString()} · Auto-ends {new Date(new Date(scheduledStartAt).getTime() + (Number(durationMinutes) || 60) * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        <div className="md-form-group" style={{ marginBottom: 0 }}>
+                                            <label>Question Paper (PDF / DOCX, Optional)</label>
+                                            <input
+                                                type="file"
+                                                className="md-file-input"
+                                                accept=".pdf,.docx,.doc"
+                                                onChange={(e) => setPaperFile(e.target.files[0] || null)}
+                                            />
+                                        </div>
+
+                                        <div className="md-form-group" style={{ marginBottom: 0 }}>
+                                            <label>Candidate Access</label>
+                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                                                 <button
                                                     type="button"
-                                                    className="md-btn md-btn-outlined md-btn-sm"
-                                                    onClick={handleAddCustomApp}
-                                                    style={{ whiteSpace: 'nowrap' }}
+                                                    onClick={() => setRestrictToAllowedStudents(false)}
+                                                    style={{
+                                                        padding: '9px 12px',
+                                                        borderRadius: '8px',
+                                                        fontSize: '12.5px',
+                                                        fontWeight: 600,
+                                                        cursor: 'pointer',
+                                                        textAlign: 'left',
+                                                        border: !restrictToAllowedStudents ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
+                                                        background: !restrictToAllowedStudents ? 'var(--primary-soft)' : 'var(--bg-card)',
+                                                        color: !restrictToAllowedStudents ? 'var(--primary)' : 'var(--text-main)'
+                                                    }}
                                                 >
-                                                    Add Tool
+                                                    Everyone with Exam Code
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setRestrictToAllowedStudents(true)}
+                                                    style={{
+                                                        padding: '9px 12px',
+                                                        borderRadius: '8px',
+                                                        fontSize: '12.5px',
+                                                        fontWeight: 600,
+                                                        cursor: 'pointer',
+                                                        textAlign: 'left',
+                                                        border: restrictToAllowedStudents ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
+                                                        background: restrictToAllowedStudents ? 'var(--primary-soft)' : 'var(--bg-card)',
+                                                        color: restrictToAllowedStudents ? 'var(--primary)' : 'var(--text-main)'
+                                                    }}
+                                                >
+                                                    Allowed Roll Numbers Only
                                                 </button>
                                             </div>
 
-                                            {allowedApps.filter(a => !SOFTWARE_PRESETS.some(p => p.executable.toLowerCase() === a.executable.toLowerCase())).length > 0 && (
-                                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
-                                                    {allowedApps
-                                                        .filter(a => !SOFTWARE_PRESETS.some(p => p.executable.toLowerCase() === a.executable.toLowerCase()))
-                                                        .map(app => (
-                                                            <span
-                                                                key={app.executable}
-                                                                className="md-badge"
-                                                                style={{ background: 'var(--primary-soft)', color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px' }}
-                                                            >
-                                                                <span>{app.name} ({app.executable})</span>
-                                                                <X
-                                                                    size={12}
-                                                                    style={{ cursor: 'pointer' }}
-                                                                    onClick={() => handleRemoveAllowedApp(app.executable)}
-                                                                />
-                                                            </span>
-                                                        ))}
+                                            {restrictToAllowedStudents && (
+                                                <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                                                        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                                                            Paste roll numbers (one per line or comma-separated) · <strong>{parseRollNumbers(allowedRollNumbersText).length}</strong> loaded
+                                                        </span>
+                                                        <label className="md-btn md-btn-outlined md-btn-sm" style={{ cursor: 'pointer', fontSize: '11.5px', padding: '4px 10px' }}>
+                                                            Import CSV / TXT
+                                                            <input type="file" accept=".csv,.txt" onChange={handleRosterCsvImport} style={{ display: 'none' }} />
+                                                        </label>
+                                                    </div>
+                                                    <textarea
+                                                        className="md-input"
+                                                        rows={3}
+                                                        placeholder={"233163\n233164\nFA22-BCS-042"}
+                                                        value={allowedRollNumbersText}
+                                                        onChange={(e) => setAllowedRollNumbersText(e.target.value)}
+                                                        style={{ fontFamily: 'monospace', fontSize: '12.5px', resize: 'vertical' }}
+                                                    />
                                                 </div>
                                             )}
                                         </div>
+                                    </div>
 
-                                        {/* Approved Existing Files */}
-                                        <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
-                                            <label htmlFor="permitted-files" style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-main)', display: 'block', marginBottom: '6px' }}>
-                                                Approved Existing Files (optional · one candidate-PC path per line)
+                                    {/* Section 2: Environment & Proctoring */}
+                                    <div style={{
+                                        background: 'var(--bg-subtle)',
+                                        border: '1px solid var(--border-subtle)',
+                                        borderRadius: '12px',
+                                        padding: '16px 18px',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: '14px'
+                                    }}>
+                                        <div style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+                                            2. Proctoring Mode &amp; AI Rules
+                                        </div>
+
+                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                                            <div
+                                                onClick={() => setExamType('online')}
+                                                style={{
+                                                    border: examType === 'online' ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
+                                                    background: examType === 'online' ? 'var(--primary-soft)' : 'var(--bg-card)',
+                                                    borderRadius: '10px',
+                                                    padding: '12px 14px',
+                                                    cursor: 'pointer',
+                                                    transition: 'all 0.15s ease'
+                                                }}
+                                            >
+                                                <div style={{ fontWeight: 600, fontSize: '13.5px', color: examType === 'online' ? 'var(--primary)' : 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                                                    <Globe size={15} />
+                                                    <span>Remote Online Exam</span>
+                                                </div>
+                                                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px', lineHeight: 1.4 }}>
+                                                    Webcam AI, Kiosk Lockdown &amp; Optional Side Camera. Ideal for remote exams.
+                                                </div>
+                                            </div>
+
+                                            <div
+                                                onClick={() => setExamType('physical_lab')}
+                                                style={{
+                                                    border: examType === 'physical_lab' ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
+                                                    background: examType === 'physical_lab' ? 'var(--primary-soft)' : 'var(--bg-card)',
+                                                    borderRadius: '10px',
+                                                    padding: '12px 14px',
+                                                    cursor: 'pointer',
+                                                    transition: 'all 0.15s ease'
+                                                }}
+                                            >
+                                                <div style={{ fontWeight: 600, fontSize: '13.5px', color: examType === 'physical_lab' ? 'var(--primary)' : 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                                                    <Building2 size={15} />
+                                                    <span>On-Campus Lab Exam</span>
+                                                </div>
+                                                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px', lineHeight: 1.4 }}>
+                                                    No Webcam Needed. USB Guard, Clipboard Block &amp; Process Lockdown.
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {examType === 'online' && (
+                                            <label style={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'space-between',
+                                                gap: '12px',
+                                                padding: '11px 14px',
+                                                borderRadius: '10px',
+                                                border: requireSecondaryCamera ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
+                                                background: requireSecondaryCamera ? 'var(--primary-soft)' : 'var(--bg-card)',
+                                                cursor: 'pointer'
+                                            }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                    <Smartphone size={16} style={{ color: requireSecondaryCamera ? 'var(--primary)' : 'var(--text-muted)', flexShrink: 0 }} />
+                                                    <div>
+                                                        <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>
+                                                            Require Secondary Phone Side-Camera
+                                                        </div>
+                                                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                                                            QR-paired desk camera with on-device AI · snapshots on alerts only (no live stream)
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={requireSecondaryCamera}
+                                                    onChange={(e) => setRequireSecondaryCamera(e.target.checked)}
+                                                    style={{ accentColor: 'var(--primary)', width: '16px', height: '16px', cursor: 'pointer' }}
+                                                />
                                             </label>
-                                            <textarea
-                                                id="permitted-files"
-                                                className="md-input"
-                                                rows={2}
-                                                value={permittedFiles}
-                                                onChange={(event) => setPermittedFiles(event.target.value)}
-                                                placeholder={'C:\\ExamMaterials\\template.docx'}
-                                                style={{ width: '100%', fontSize: '12px' }}
-                                            />
+                                        )}
+
+                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '13px', paddingTop: '4px' }}>
+                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
+                                                <input type="checkbox" checked={detectCellPhone} onChange={(e) => setDetectCellPhone(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
+                                                <Smartphone size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                                                <span>Mobile Phone AI Detection</span>
+                                            </label>
+
+                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
+                                                <input type="checkbox" checked={detectMultiplePersons} onChange={(e) => setDetectMultiplePersons(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
+                                                <Users size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                                                <span>Multiple Persons Detection</span>
+                                            </label>
+
+                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
+                                                <input type="checkbox" checked={enforceAppWhitelist} onChange={(e) => setEnforceAppWhitelist(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
+                                                <Monitor size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                                                <span>App Whitelist Enforcement</span>
+                                            </label>
+
+                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
+                                                <input type="checkbox" checked={detectLookingAway} onChange={(e) => setDetectLookingAway(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
+                                                <Eye size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                                                <span>Gaze / Looking Away Alerts</span>
+                                            </label>
+                                        </div>
+
+                                        <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: '12px', alignItems: 'center' }}>
+                                            <label style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px', margin: 0 }}>
+                                                <AlertTriangle size={14} style={{ color: 'var(--warning)', flexShrink: 0 }} />
+                                                <span>High-Risk Review Threshold</span>
+                                            </label>
+                                            <select
+                                                className="md-select"
+                                                value={autoTerminateRiskScore}
+                                                onChange={(e) => setAutoTerminateRiskScore(Number(e.target.value))}
+                                                style={{ fontSize: '12.5px', padding: '7px 10px' }}
+                                            >
+                                                <option value={60}>High Sensitivity (Risk &ge; 60)</option>
+                                                <option value={75}>Standard Sensitivity (Risk &ge; 75 · Default)</option>
+                                                <option value={90}>Low Sensitivity (Risk &ge; 90)</option>
+                                                <option value={0}>Standard Alerts Only</option>
+                                            </select>
                                         </div>
                                     </div>
-                                </details>
-                            </div>
 
-                            {/* Sticky Footer Actions */}
-                            <div className="md-modal-actions" style={{ padding: '14px 24px', marginTop: 0, borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-card)', flexShrink: 0 }}>
-                                <button type="button" className="md-btn md-btn-text" onClick={() => setShowModal(false)}>
-                                    Cancel
-                                </button>
-                                <button type="submit" className="md-btn md-btn-primary" disabled={submitting}>
-                                    {submitting ? 'Creating...' : 'Create Exam'}
-                                </button>
-                            </div>
-                        </form>
+                                    {/* Section 3: Collapsible Permitted Software & Files */}
+                                    <details
+                                        style={{
+                                            background: 'var(--bg-subtle)',
+                                            border: '1px solid var(--border-subtle)',
+                                            borderRadius: '12px',
+                                            padding: '14px 18px'
+                                        }}
+                                    >
+                                        <summary style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            cursor: 'pointer',
+                                            listStyle: 'none',
+                                            userSelect: 'none'
+                                        }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '13.5px', color: 'var(--text-main)' }}>
+                                                <Monitor size={15} style={{ color: 'var(--primary)' }} />
+                                                <span>3. Permitted Software &amp; Approved Files (Optional)</span>
+                                            </div>
+                                            <span style={{
+                                                fontSize: '11.5px',
+                                                fontWeight: 600,
+                                                padding: '3px 9px',
+                                                borderRadius: '999px',
+                                                background: allowedApps.length > 0 ? 'var(--success-soft)' : 'var(--bg-card)',
+                                                color: allowedApps.length > 0 ? 'var(--success-text)' : 'var(--text-muted)',
+                                                border: '1px solid var(--border-subtle)'
+                                            }}>
+                                                {allowedApps.length > 0 ? `${allowedApps.length} Tools Permitted` : 'Full Lockdown (Click to Configure)'}
+                                            </span>
+                                        </summary>
+
+                                        <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                            <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0 }}>
+                                                Leave empty for strict Kiosk Lockdown, or pick tools students are allowed to open during this exam.
+                                            </p>
+
+                                            {/* Preset Tiles */}
+                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '8px' }}>
+                                                {SOFTWARE_PRESETS.map((preset) => {
+                                                    const isSelected = allowedApps.some(a => a.executable.toLowerCase() === preset.executable.toLowerCase());
+                                                    const PresetIcon = preset.Icon;
+                                                    return (
+                                                        <div
+                                                            key={preset.id}
+                                                            onClick={() => togglePresetApp(preset)}
+                                                            style={{
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                gap: '8px',
+                                                                padding: '8px 10px',
+                                                                borderRadius: '8px',
+                                                                border: isSelected ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
+                                                                background: isSelected ? 'var(--primary-soft)' : 'var(--bg-card)',
+                                                                cursor: 'pointer',
+                                                                userSelect: 'none',
+                                                                transition: 'all 0.15s ease'
+                                                            }}
+                                                        >
+                                                            <PresetIcon size={15} style={{ color: isSelected ? 'var(--primary)' : 'var(--text-muted)', flexShrink: 0 }} />
+                                                            <div style={{ flex: 1, overflow: 'hidden' }}>
+                                                                <div style={{ fontSize: '12px', fontWeight: isSelected ? 600 : 500, color: isSelected ? 'var(--primary)' : 'var(--text-main)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                                                                    {preset.name}
+                                                                </div>
+                                                                <div style={{ fontSize: '10px', color: isSelected ? 'var(--primary)' : 'var(--text-muted)' }}>
+                                                                    {preset.executable}
+                                                                </div>
+                                                            </div>
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={isSelected}
+                                                                onChange={() => { }}
+                                                                style={{ cursor: 'pointer', accentColor: 'var(--primary)' }}
+                                                            />
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            {/* Custom Executable Adder */}
+                                            <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
+                                                <div style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-main)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                                    <Plus size={13} />
+                                                    <span>Add Custom Application</span>
+                                                </div>
+                                                <div style={{ display: 'flex', gap: '8px' }}>
+                                                    <input
+                                                        type="text"
+                                                        className="md-input"
+                                                        placeholder="Software Name (e.g. Packet Tracer)"
+                                                        value={customAppName}
+                                                        onChange={(e) => setCustomAppName(e.target.value)}
+                                                        style={{ fontSize: '12px', padding: '7px 10px' }}
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        className="md-input"
+                                                        placeholder="Executable (e.g. packettracer.exe)"
+                                                        value={customAppExe}
+                                                        onChange={(e) => setCustomAppExe(e.target.value)}
+                                                        style={{ fontSize: '12px', padding: '7px 10px' }}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        className="md-btn md-btn-outlined md-btn-sm"
+                                                        onClick={handleAddCustomApp}
+                                                        style={{ whiteSpace: 'nowrap' }}
+                                                    >
+                                                        Add Tool
+                                                    </button>
+                                                </div>
+
+                                                {allowedApps.filter(a => !SOFTWARE_PRESETS.some(p => p.executable.toLowerCase() === a.executable.toLowerCase())).length > 0 && (
+                                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
+                                                        {allowedApps
+                                                            .filter(a => !SOFTWARE_PRESETS.some(p => p.executable.toLowerCase() === a.executable.toLowerCase()))
+                                                            .map(app => (
+                                                                <span
+                                                                    key={app.executable}
+                                                                    className="md-badge"
+                                                                    style={{ background: 'var(--primary-soft)', color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px' }}
+                                                                >
+                                                                    <span>{app.name} ({app.executable})</span>
+                                                                    <X
+                                                                        size={12}
+                                                                        style={{ cursor: 'pointer' }}
+                                                                        onClick={() => handleRemoveAllowedApp(app.executable)}
+                                                                    />
+                                                                </span>
+                                                            ))}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Approved Existing Files */}
+                                            <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
+                                                <label htmlFor="permitted-files" style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-main)', display: 'block', marginBottom: '6px' }}>
+                                                    Approved Existing Files (optional · one candidate-PC path per line)
+                                                </label>
+                                                <textarea
+                                                    id="permitted-files"
+                                                    className="md-input"
+                                                    rows={2}
+                                                    value={permittedFiles}
+                                                    onChange={(event) => setPermittedFiles(event.target.value)}
+                                                    placeholder={'C:\\ExamMaterials\\template.docx'}
+                                                    style={{ width: '100%', fontSize: '12px' }}
+                                                />
+                                            </div>
+                                        </div>
+                                    </details>
+                                </div>
+
+                                {/* Sticky Footer Actions */}
+                                <div className="md-modal-actions" style={{ padding: '14px 24px', marginTop: 0, borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-card)', flexShrink: 0 }}>
+                                    <button type="button" className="md-btn md-btn-text" onClick={() => setShowModal(false)}>
+                                        Cancel
+                                    </button>
+                                    <button type="submit" className="md-btn md-btn-primary" disabled={submitting}>
+                                        {submitting ? 'Creating...' : 'Create Exam'}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
-                </div>
                 </ModalPortal>
             )}
         </div>
