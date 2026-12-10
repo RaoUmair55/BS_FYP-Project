@@ -257,7 +257,7 @@ router.get('/violations', requireAuth, async (req, res) => {
         }
 
         const currentTeacherId = req.teacher?.teacherId ? String(req.teacher.teacherId) : null;
-        const isAdmin = req.teacher?.role === 'admin';
+        const isAdmin = req.teacher?.role === 'admin' || req.teacher?.role === 'super_admin';
 
         // Enforce teacher isolation: only return violations from exams owned by this teacher
         let myCodes = null;
@@ -345,7 +345,7 @@ router.get('/violations/priority-queue', requireAuth, async (req, res) => {
         await autoExpireFinishedExams(req.app.locals.io);
 
         const currentTeacherId = req.teacher?.teacherId ? String(req.teacher.teacherId) : null;
-        const isAdmin = req.teacher?.role === 'admin';
+        const isAdmin = req.teacher?.role === 'admin' || req.teacher?.role === 'super_admin';
 
         // Find currently active exams (scoped by teacher RBAC)
         const activeExamFilter = { status: 'active' };

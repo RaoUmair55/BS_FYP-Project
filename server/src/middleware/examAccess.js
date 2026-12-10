@@ -17,7 +17,7 @@ async function findExamByIdentifier(examId) {
 }
 
 async function ownsExam(req, examId) {
-    if (req.teacher.role === 'admin') return true;
+    if (req.teacher.role === 'admin' || req.teacher.role === 'super_admin') return true;
     const query = buildExamIdentifierQuery(examId);
     if (!query) return false;
     return Boolean(await Exam.exists({ ...query, createdBy: req.teacher.teacherId }));

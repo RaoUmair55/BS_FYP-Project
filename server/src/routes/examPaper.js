@@ -36,7 +36,7 @@ const uploadMiddleware = (req, res, next) => {
 // GET /exam (Teacher-facing, scoped by owner RBAC; admins view all)
 router.get('/', requireAuth, async (req, res) => {
     try {
-        const isAdmin = req.teacher?.role === 'admin';
+        const isAdmin = req.teacher?.role === 'admin' || req.teacher?.role === 'super_admin';
         const teacherId = req.teacher?.teacherId ? String(req.teacher.teacherId) : null;
         if (!isAdmin && !teacherId) return res.json([]);
         const filter = isAdmin ? {} : { createdBy: teacherId };

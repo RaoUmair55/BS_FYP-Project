@@ -842,7 +842,8 @@ router.get('/users', async (req, res) => {
         const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
 
         const query = {};
-        if (role) query.role = role;
+        if (role === 'admin') query.role = { $in: ['admin', 'super_admin'] };
+        else if (role) query.role = role;
         if (search) {
             const safeSearch = escapeRegex(search);
             query.$or = [
@@ -858,9 +859,12 @@ router.get('/users', async (req, res) => {
             .skip((pageNum - 1) * limitNum)
             .limit(limitNum);
 
-        // Enrich with exams count
+        // Enrich with exams count & active live exams count
         const enrichedUsers = await Promise.all(users.map(async (u) => {
-            const examsCount = await Exam.countDocuments({ createdBy: u._id });
+            const [examsCount, activeExamsCount] = await Promise.all([
+                Exam.countDocuments({ createdBy: u._id }),
+                Exam.countDocuments({ createdBy: u._id, status: 'active' })
+            ]);
             return {
                 id: u._id.toString(),
                 name: u.name,
@@ -868,7 +872,8 @@ router.get('/users', async (req, res) => {
                 role: u.role || 'teacher',
                 emailVerified: u.emailVerified,
                 createdAt: u.createdAt,
-                examsCount
+                examsCount,
+                activeExamsCount
             };
         }));
 
@@ -887,10 +892,16 @@ router.get('/users', async (req, res) => {
 
 /**
  * PATCH /admin/users/:userId/role
- * Promotes or demotes an examiner/teacher role (e.g. 'admin' <-> 'teacher').
+ * Exclusively allows the Super Administrator to promote/demote between 'teacher' and 'admin'.
  */
 router.patch('/users/:userId/role', async (req, res) => {
     try {
+        if (req.teacher?.role !== 'super_admin') {
+            return res.status(403).json({ error: 'Only the Super Administrator can promote or demote administrators.' });
+        }
+        if (!mongoose.Types.ObjectId.isValid(req.params.userId)) {
+            return res.status(400).json({ error: 'Invalid user ID' });
+        }
         const { role } = req.body;
         if (!['admin', 'teacher'].includes(role)) {
             return res.status(400).json({ error: 'Role must be "admin" or "teacher"' });
@@ -901,13 +912,13 @@ router.patch('/users/:userId/role', async (req, res) => {
             return res.status(404).json({ error: 'User not found' });
         }
 
-        // Prevent admin from accidentally demoting themselves if they are the only admin
+        if (targetUser.role === 'super_admin') {
+            return res.status(403).json({ error: 'The root Super Administrator role is protected and cannot be modified.' });
+        }
+
         const currentAdminId = req.teacher?.teacherId ? String(req.teacher.teacherId) : null;
-        if (currentAdminId === String(targetUser._id) && role !== 'admin') {
-            const adminCount = await Teacher.countDocuments({ role: 'admin' });
-            if (adminCount <= 1) {
-                return res.status(400).json({ error: 'Cannot demote yourself: at least one active administrator must remain.' });
-            }
+        if (currentAdminId === String(targetUser._id)) {
+            return res.status(400).json({ error: 'You cannot change your own role.' });
         }
 
         const previousRole = targetUser.role;
@@ -941,6 +952,69 @@ router.patch('/users/:userId/role', async (req, res) => {
     } catch (err) {
         console.error('[AdminUserRole] Error updating role:', err);
         res.status(500).json({ error: 'Failed to update user role', details: err.message });
+    }
+});
+
+/**
+ * DELETE /admin/users/:userId
+ * Super Admin can delete teachers and admins (never super_admin or self).
+ * Regular Admin can delete teachers only (never admins, super_admin, or self).
+ */
+router.delete('/users/:userId', async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.userId)) {
+            return res.status(400).json({ error: 'Invalid user ID' });
+        }
+
+        const targetUser = await Teacher.findById(req.params.userId);
+        if (!targetUser) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        const actorId = req.teacher?.teacherId ? String(req.teacher.teacherId) : null;
+        const actorRole = req.teacher?.role;
+
+        if (actorId === String(targetUser._id)) {
+            return res.status(400).json({ error: 'You cannot delete your own account.' });
+        }
+
+        if (targetUser.role === 'super_admin') {
+            return res.status(403).json({ error: 'The root Super Administrator account is protected and cannot be deleted.' });
+        }
+
+        if (targetUser.role === 'admin' && actorRole !== 'super_admin') {
+            return res.status(403).json({ error: 'Only the Super Administrator can delete administrator accounts.' });
+        }
+
+        const activeExamCount = await Exam.countDocuments({ createdBy: targetUser._id, status: 'active' });
+        if (activeExamCount > 0) {
+            return res.status(409).json({
+                error: `Cannot delete "${targetUser.name}" while they have ${activeExamCount} active LIVE exam(s) running. End their live exam(s) first.`
+            });
+        }
+
+        await Teacher.deleteOne({ _id: targetUser._id });
+
+        await logTeacherAction(req, {
+            action: 'USER_DELETED',
+            targetType: 'system',
+            targetId: targetUser._id,
+            targetSummary: `Deleted ${targetUser.role.toUpperCase()} account "${targetUser.name}" (${targetUser.email})`,
+            details: {
+                deletedUserId: targetUser._id,
+                deletedUserName: targetUser.name,
+                deletedUserEmail: targetUser.email,
+                deletedUserRole: targetUser.role
+            }
+        });
+
+        res.json({
+            message: `Deleted ${targetUser.role} account "${targetUser.name}". Historical exams and audit logs have been preserved.`,
+            deletedUserId: targetUser._id.toString()
+        });
+    } catch (err) {
+        console.error('[AdminDeleteUser] Error deleting user:', err);
+        res.status(500).json({ error: 'Failed to delete user', details: err.message });
     }
 });
 

@@ -172,7 +172,7 @@ router.get('/', requireAuth, async (req, res) => {
     try {
         const Exam = require('../models/Exam');
         const currentTeacherId = req.teacher?.teacherId ? String(req.teacher.teacherId) : null;
-        const isAdmin = req.teacher?.role === 'admin';
+        const isAdmin = req.teacher?.role === 'admin' || req.teacher?.role === 'super_admin';
 
         const examFilter = isAdmin ? {} : { createdBy: currentTeacherId };
         if (!isAdmin && !currentTeacherId) {

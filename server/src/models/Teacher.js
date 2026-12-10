@@ -34,7 +34,7 @@ const teacherSchema = new mongoose.Schema({
     },
     role: {
         type: String,
-        enum: ['teacher', 'admin'],
+        enum: ['teacher', 'admin', 'super_admin'],
         default: 'teacher'
     },
     emailVerified: {

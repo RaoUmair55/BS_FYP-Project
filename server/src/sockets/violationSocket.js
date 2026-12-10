@@ -65,7 +65,7 @@ async function broadcastToExam(io, examCode, event, data) {
         if (!exam) return;
         for (const socket of io.sockets.sockets.values()) {
             if (
-                socket.teacher?.role === 'admin' || 
+                socket.teacher?.role === 'admin' || socket.teacher?.role === 'super_admin' || 
                 (exam.createdBy && socket.teacher?.id === String(exam.createdBy))
             ) {
                 socket.emit(event, data);

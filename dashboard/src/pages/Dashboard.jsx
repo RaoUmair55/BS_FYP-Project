@@ -815,7 +815,7 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                         </div>
                     )}
 
-                    {teacher?.role === 'admin' && (
+                    {(teacher?.role === 'admin' || teacher?.role === 'super_admin') && (
                         <div className="sidebar-nav-group">
                             <div className="sidebar-section-label">MANAGEMENT</div>
                             <nav className="sidebar-nav-list" aria-label="System Administration">
@@ -1080,13 +1080,13 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                 className="user-profile-pill"
                                 style={{ cursor: 'pointer', textAlign: 'left', font: 'inherit' }}
                             >
-                                <div className={`profile-avatar ${teacher.role === 'admin' ? 'admin' : 'examiner'}`}>
+                                <div className={`profile-avatar ${teacher.role === 'admin' || teacher.role === 'super_admin' ? 'admin' : 'examiner'}`}>
                                     {teacher.name ? teacher.name.charAt(0).toUpperCase() : 'T'}
                                 </div>
                                 <div className="profile-text">
                                     <span className="profile-name">{teacher.name}</span>
                                     <span className="profile-role">
-                                        {teacher.role === 'admin' ? 'Administrator' : 'Examiner'} · Sign Out
+                                        {teacher.role === 'super_admin' ? 'Super Admin' : teacher.role === 'admin' ? 'Administrator' : 'Examiner'} · Sign Out
                                     </span>
                                 </div>
                                 <span className="profile-logout-btn" aria-hidden="true">

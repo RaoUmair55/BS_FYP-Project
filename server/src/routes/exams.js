@@ -238,7 +238,7 @@ router.get('/', requireAuth, async (req, res) => {
         }
 
         const currentTeacherId = req.teacher?.teacherId ? String(req.teacher.teacherId) : null;
-        const isAdmin = req.teacher?.role === 'admin';
+        const isAdmin = req.teacher?.role === 'admin' || req.teacher?.role === 'super_admin';
 
         // Regular examiners only see exams they created. Admins view all department exams.
         if (!isAdmin && currentTeacherId) {

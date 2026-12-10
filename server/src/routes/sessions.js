@@ -23,7 +23,7 @@ router.get('/active', requireAuth, async (req, res) => {
         await autoExpireFinishedExams(req.app.locals.io);
 
         const currentTeacherId = req.teacher?.teacherId ? String(req.teacher.teacherId) : null;
-        const isAdmin = req.teacher?.role === 'admin';
+        const isAdmin = req.teacher?.role === 'admin' || req.teacher?.role === 'super_admin';
 
         // Find all currently active exams (scoped by teacher RBAC)
         const activeExamFilter = { status: 'active' };

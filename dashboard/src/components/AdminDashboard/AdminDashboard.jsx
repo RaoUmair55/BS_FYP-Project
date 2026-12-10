@@ -187,6 +187,25 @@ export default function AdminDashboard({ connected = true, socket = null, onNavi
         }
     };
 
+    // Delete User Handler (Super Admin: teachers & admins; Admin: teachers only)
+    const handleDeleteUser = async (userId) => {
+        try {
+            const res = await authFetch(`${API_BASE}/admin/users/${userId}`, {
+                method: 'DELETE'
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                showToast(data.message || 'User account deleted successfully.');
+                fetchUsers();
+                fetchAuditLogs();
+            } else {
+                showToast(data.error || 'Failed to delete user', 'error');
+            }
+        } catch (err) {
+            showToast('Network error while deleting user', 'error');
+        }
+    };
+
     // Delete single asset handler
     const confirmDeleteSingle = async () => {
         if (!singleDeleteItem) return;
@@ -431,7 +450,9 @@ export default function AdminDashboard({ connected = true, socket = null, onNavi
                     loading={loadingUsers}
                     onRefresh={fetchUsers}
                     onRoleChange={handleRoleChange}
+                    onDeleteUser={handleDeleteUser}
                     currentUserId={teacher?.id || teacher?._id}
+                    currentUserRole={teacher?.role}
                 />
             )}
 

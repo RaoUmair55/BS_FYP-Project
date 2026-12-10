@@ -43,8 +43,17 @@ async function requireAuth(req, res, next) {
     }
 }
 
+function isAdminRole(role) {
+    return role === 'admin' || role === 'super_admin';
+}
+
+function isSuperAdminRole(role) {
+    return role === 'super_admin';
+}
+
 /**
- * Middleware factory to enforce specific roles (e.g., 'admin', 'teacher')
+ * Middleware factory to enforce specific roles (e.g., 'super_admin', 'admin', 'teacher')
+ * Note: 'super_admin' automatically satisfies 'admin' role checks.
  * Must be used after requireAuth
  * @param  {...string} roles Allowed roles
  */
@@ -54,7 +63,9 @@ function requireRole(...roles) {
             return res.status(401).json({ error: 'Authentication required' });
         }
 
-        if (!roles.includes(req.teacher.role)) {
+        const userRole = req.teacher.role;
+        const allowed = roles.includes(userRole) || (userRole === 'super_admin' && roles.includes('admin'));
+        if (!allowed) {
             return res.status(403).json({ error: 'Forbidden: Insufficient privileges' });
         }
 
@@ -64,5 +75,7 @@ function requireRole(...roles) {
 
 module.exports = {
     requireAuth,
-    requireRole
+    requireRole,
+    isAdminRole,
+    isSuperAdminRole
 };
