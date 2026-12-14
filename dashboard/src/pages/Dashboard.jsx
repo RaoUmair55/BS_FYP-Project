@@ -242,6 +242,15 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
         return { stable, total, pct: Math.round((stable / total) * 100) };
     }, [liveSessionsList, secondaryCameraStatuses]);
 
+    const disconnectedSideCamSessions = React.useMemo(() => {
+        return liveSessionsList.filter(s => {
+            if (selectedExamFilter && s.examId !== selectedExamFilter) return false;
+            const sid = String(s.sessionId || s._id);
+            const sideStatus = secondaryCameraStatuses[sid] || s.secondaryCamera?.status;
+            return sideStatus === 'lost';
+        });
+    }, [liveSessionsList, secondaryCameraStatuses, selectedExamFilter]);
+
     const formattedTodayDate = React.useMemo(() => {
         try {
             return new Date().toLocaleDateString(undefined, {
@@ -1482,8 +1491,60 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                             </section>
                         </main>
                     ) : (
-                        /* 5. Asymmetric Data Visualization Row (5 cols / 7 cols) */
-                        <main className={`asymmetric-data-grid ${focusMode ? 'focus-expanded' : ''}`}>
+                        <>
+                            {disconnectedSideCamSessions.length > 0 && (
+                                <div
+                                    role="alert"
+                                    style={{
+                                        background: 'var(--danger-soft)',
+                                        border: '1.5px solid var(--danger)',
+                                        borderRadius: '10px',
+                                        padding: '10px 14px',
+                                        marginBottom: '12px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        flexWrap: 'wrap',
+                                        gap: '10px'
+                                    }}
+                                >
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--danger)', fontSize: '13px', fontWeight: 600 }}>
+                                        <span className="status-dot" style={{ background: 'var(--danger)', flexShrink: 0 }} />
+                                        <span>
+                                            Side Camera Disconnected ({disconnectedSideCamSessions.length}): candidate exam editing pauses after 30s until reconnected.
+                                        </span>
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                        {disconnectedSideCamSessions.map(s => {
+                                            const sid = String(s.sessionId || s._id);
+                                            return (
+                                                <button
+                                                    key={sid}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setSelectedSessionId(sid);
+                                                        setRightPanelView('evidence');
+                                                    }}
+                                                    style={{
+                                                        background: 'var(--danger)',
+                                                        color: '#ffffff',
+                                                        border: 'none',
+                                                        borderRadius: '6px',
+                                                        padding: '5px 10px',
+                                                        fontSize: '12px',
+                                                        fontWeight: 600,
+                                                        cursor: 'pointer'
+                                                    }}
+                                                >
+                                                    Inspect {s.studentName || s.rollNumber || 'Candidate'}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+                            {/* 5. Asymmetric Data Visualization Row (5 cols / 7 cols) */}
+                            <main className={`asymmetric-data-grid ${focusMode ? 'focus-expanded' : ''}`}>
                             {/* Left Column: Student List */}
                             <div className="asymmetric-col-left">
                                 <StudentList
@@ -1640,6 +1701,7 @@ export default function Dashboard({ theme = 'light', onToggleTheme = () => {} })
                                 </div>
                             </div>
                         </main>
+                        </>
                     )}
                 </div>
             </div>
