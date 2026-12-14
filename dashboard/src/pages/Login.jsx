@@ -6,16 +6,17 @@ import './Auth.css';
 import { validEmail } from '../utils/inputValidation';
 
 export default function Login({ onNavigate }) {
-    const { login } = useAuth();
+    const { login, demoLogin } = useAuth();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isDemoSubmitting, setIsDemoSubmitting] = useState(false);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (isSubmitting) return;
+        if (isSubmitting || isDemoSubmitting) return;
         setError('');
 
         if (!email.trim() || !password) {
@@ -34,6 +35,19 @@ export default function Login({ onNavigate }) {
             setError(err.message || 'Invalid email or password');
         } finally {
             setIsSubmitting(false);
+        }
+    };
+
+    const handleDemoAdminLogin = async () => {
+        if (isSubmitting || isDemoSubmitting) return;
+        setError('');
+        setIsDemoSubmitting(true);
+        try {
+            await demoLogin('admin');
+        } catch (err) {
+            setError(err.message || 'Failed to authenticate demo admin account');
+        } finally {
+            setIsDemoSubmitting(false);
         }
     };
 
@@ -151,9 +165,31 @@ export default function Login({ onNavigate }) {
                 <GoogleSignInButton
                     text="signin_with"
                     dividerLabel="or continue with Google"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isDemoSubmitting}
                     onError={(msg) => setError(msg)}
                 />
+
+                {import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true' && (
+                    <>
+                        <div className="auth-divider">or quick evaluation</div>
+                        <button
+                            type="button"
+                            className="auth-demo-btn"
+                            onClick={handleDemoAdminLogin}
+                            disabled={isSubmitting || isDemoSubmitting}
+                            style={{ width: '100%', margin: 0, justifyContent: 'center' }}
+                        >
+                            {isDemoSubmitting ? (
+                                <span className="auth-spinner dark" style={{ width: 14, height: 14, borderWidth: 2 }}></span>
+                            ) : (
+                                <>
+                                    <Shield size={14} style={{ color: 'var(--primary)' }} />
+                                    <span>Demo Admin</span>
+                                </>
+                            )}
+                        </button>
+                    </>
+                )}
 
                 <div className="auth-footer-nav" style={{ marginTop: '18px' }}>
                     <span>Don't have an account?</span>
