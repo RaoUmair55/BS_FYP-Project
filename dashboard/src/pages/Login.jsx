@@ -1,21 +1,21 @@
 import React, { useState } from 'react';
-import { Shield, Mail, Lock, AlertCircle, ArrowRight, Sparkles, Download } from 'lucide-react';
+import { Shield, Mail, Lock, AlertCircle, ArrowRight, Download, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import './Auth.css';
 import { validEmail } from '../utils/inputValidation';
 
 export default function Login({ onNavigate }) {
-    const { login, demoLogin } = useAuth();
+    const { login } = useAuth();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [isDemoSubmitting, setIsDemoSubmitting] = useState(false);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (isSubmitting || isDemoSubmitting) return;
+        if (isSubmitting) return;
         setError('');
 
         if (!email.trim() || !password) {
@@ -30,7 +30,6 @@ export default function Login({ onNavigate }) {
         setIsSubmitting(true);
         try {
             await login(email.trim().toLowerCase(), password);
-            // On successful login, currentTeacher will update and App will route to Dashboard
         } catch (err) {
             setError(err.message || 'Invalid email or password');
         } finally {
@@ -38,31 +37,19 @@ export default function Login({ onNavigate }) {
         }
     };
 
-    const handleDemoLogin = async (role = 'admin') => {
-        setError('');
-        setIsDemoSubmitting(role);
-        try {
-            await demoLogin(role);
-        } catch (err) {
-            setError(err.message || 'Failed to authenticate demo account');
-        } finally {
-            setIsDemoSubmitting(false);
-        }
-    };
-
     return (
         <div className="auth-wrapper">
-            <div className="auth-card">
-                <div className="auth-brand">
-                    <div className="auth-brand-logo">
+            <div className="auth-card" style={{ borderTop: '4px solid var(--primary)' }}>
+                <div className="auth-brand" style={{ marginBottom: '22px' }}>
+                    <div className="auth-brand-logo" style={{ boxShadow: '0 8px 20px rgba(31, 81, 214, 0.22)' }}>
                         <Shield size={26} />
                     </div>
-                    <h1 className="auth-brand-title">IntegrityFlow</h1>
-                    <p className="auth-brand-subtitle">Examiner Portal Sign In</p>
+                    <h1 className="auth-brand-title" style={{ letterSpacing: '-0.02em' }}>IntegrityFlow</h1>
+                    <p className="auth-brand-subtitle">Examiner &amp; Administration Portal</p>
                 </div>
 
                 {error && (
-                    <div className="auth-error-banner" role="alert" style={{ marginBottom: 20 }}>
+                    <div className="auth-error-banner" role="alert" style={{ marginBottom: 18 }}>
                         <AlertCircle size={18} style={{ flexShrink: 0 }} />
                         <span>{error}</span>
                     </div>
@@ -86,20 +73,21 @@ export default function Login({ onNavigate }) {
                                 }}
                                 required
                                 autoComplete="email"
-                                disabled={isSubmitting || isDemoSubmitting}
+                                disabled={isSubmitting}
                             />
                         </div>
                     </div>
 
                     <div className="auth-field-group">
                         <label className="auth-label" htmlFor="login-password">Password</label>
-                        <div className="auth-input-container">
+                        <div className="auth-input-container" style={{ position: 'relative' }}>
                             <Lock size={16} className="auth-input-icon" />
                             <input
                                 id="login-password"
-                                type="password"
+                                type={showPassword ? 'text' : 'password'}
                                 className={`auth-input ${error ? 'has-error' : ''}`}
-                                placeholder="••••••••"
+                                style={{ paddingRight: '40px' }}
+                                placeholder="Enter your password"
                                 value={password}
                                 onChange={(e) => {
                                     setPassword(e.target.value);
@@ -107,8 +95,28 @@ export default function Login({ onNavigate }) {
                                 }}
                                 required
                                 autoComplete="current-password"
-                                disabled={isSubmitting || isDemoSubmitting}
+                                disabled={isSubmitting}
                             />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(v => !v)}
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                style={{
+                                    position: 'absolute',
+                                    right: '10px',
+                                    top: '50%',
+                                    transform: 'translateY(-50%)',
+                                    background: 'none',
+                                    border: 'none',
+                                    color: 'var(--text-muted)',
+                                    cursor: 'pointer',
+                                    padding: '4px',
+                                    display: 'flex',
+                                    alignItems: 'center'
+                                }}
+                            >
+                                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
                         </div>
                     </div>
 
@@ -118,7 +126,7 @@ export default function Login({ onNavigate }) {
                             type="button"
                             className="auth-link"
                             onClick={() => onNavigate && onNavigate('forgot-password')}
-                            disabled={isSubmitting || isDemoSubmitting}
+                            disabled={isSubmitting}
                         >
                             Forgot password?
                         </button>
@@ -127,7 +135,7 @@ export default function Login({ onNavigate }) {
                     <button
                         type="submit"
                         className="auth-submit-btn"
-                        disabled={isSubmitting || isDemoSubmitting}
+                        disabled={isSubmitting}
                     >
                         {isSubmitting ? (
                             <span className="auth-spinner"></span>
@@ -143,61 +151,18 @@ export default function Login({ onNavigate }) {
                 <GoogleSignInButton
                     text="signin_with"
                     dividerLabel="or continue with Google"
-                    disabled={isSubmitting || Boolean(isDemoSubmitting)}
+                    disabled={isSubmitting}
                     onError={(msg) => setError(msg)}
                 />
 
-                {/* Demo Sign-in: Enabled in development or when VITE_ENABLE_DEMO_LOGIN=true */}
-                {import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true' && (
-                    <>
-                        <div className="auth-divider">or quick evaluation</div>
-
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                            <button
-                                type="button"
-                                className="auth-demo-btn"
-                                onClick={() => handleDemoLogin('admin')}
-                                disabled={isSubmitting || Boolean(isDemoSubmitting)}
-                                style={{ margin: 0, justifyContent: 'center' }}
-                            >
-                                {isDemoSubmitting === 'admin' ? (
-                                    <span className="auth-spinner dark" style={{ width: 14, height: 14, borderWidth: 2 }}></span>
-                                ) : (
-                                    <>
-                                        <Shield size={14} style={{ color: 'var(--google-blue)' }} />
-                                        <span>Demo Admin</span>
-                                    </>
-                                )}
-                            </button>
-
-                            <button
-                                type="button"
-                                className="auth-demo-btn"
-                                onClick={() => handleDemoLogin('teacher')}
-                                disabled={isSubmitting || Boolean(isDemoSubmitting)}
-                                style={{ margin: 0, justifyContent: 'center' }}
-                            >
-                                {isDemoSubmitting === 'teacher' ? (
-                                    <span className="auth-spinner dark" style={{ width: 14, height: 14, borderWidth: 2 }}></span>
-                                ) : (
-                                    <>
-                                        <Sparkles size={14} style={{ color: '#10b981' }} />
-                                        <span>Demo Teacher</span>
-                                    </>
-                                )}
-                            </button>
-                        </div>
-                    </>
-                )}
-
-                <div className="auth-footer-nav">
+                <div className="auth-footer-nav" style={{ marginTop: '18px' }}>
                     <span>Don't have an account?</span>
                     <button
                         type="button"
                         className="auth-link"
                         onClick={() => onNavigate && onNavigate('signup')}
                     >
-                        Sign Up
+                        Create Account
                     </button>
                 </div>
 
