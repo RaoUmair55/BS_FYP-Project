@@ -1008,32 +1008,6 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                             </label>
                                         )}
 
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '13px', paddingTop: '4px' }}>
-                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
-                                                <input type="checkbox" checked={detectCellPhone} onChange={(e) => setDetectCellPhone(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
-                                                <Smartphone size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                                                <span>Mobile Phone AI Detection</span>
-                                            </label>
-
-                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
-                                                <input type="checkbox" checked={detectMultiplePersons} onChange={(e) => setDetectMultiplePersons(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
-                                                <Users size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                                                <span>Multiple Persons Detection</span>
-                                            </label>
-
-                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
-                                                <input type="checkbox" checked={enforceAppWhitelist} onChange={(e) => setEnforceAppWhitelist(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
-                                                <Monitor size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                                                <span>App Whitelist Enforcement</span>
-                                            </label>
-
-                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
-                                                <input type="checkbox" checked={detectLookingAway} onChange={(e) => setDetectLookingAway(e.target.checked)} style={{ accentColor: 'var(--primary)' }} />
-                                                <Eye size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                                                <span>Gaze / Looking Away Alerts</span>
-                                            </label>
-                                        </div>
-
                                         <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: '12px', alignItems: 'center' }}>
                                             <label style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px', margin: 0 }}>
                                                 <AlertTriangle size={14} style={{ color: 'var(--warning)', flexShrink: 0 }} />
