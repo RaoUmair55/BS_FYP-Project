@@ -8,7 +8,7 @@ const MIN_LUMINANCE = 35, DARK_LUMINANCE = 24, FLAT_CONTRAST = 15, BLUR_SHARPNES
 const HOLD_GRACE_MISSES = 1, WORKSTATION_ASSIST_DELAY_MS = 5000;
 const MOVED_DEGREES = 10, MOVED_MS = 3000, MOVED_COOLDOWN_MS = 30000, OBSTRUCTED_MS = 5000;
 const DETECTION_CONFIDENCE = 0.28, SENSOR_MAX_AGE_MS = 12000;
-const AI_MONITOR_MS = 2500, AI_CONFIRM_CHECKS = 2, ABSENT_CONFIRM_CHECKS = 2, AI_COOLDOWN_MS = 30000;
+const AI_MONITOR_MS = 2500, AI_CONFIRM_CHECKS = 2, ABSENT_CONFIRM_CHECKS = 2, WORKSTATION_MISSING_CHECKS = 3, AI_COOLDOWN_MS = 30000;
 
 const video = document.getElementById('camera'), button = document.getElementById('start');
 const message = document.getElementById('message'), connection = document.getElementById('connection');
@@ -46,7 +46,7 @@ let socket, stream, detector, wakeLock, token, sessionId, orientation = null, or
 let baseline = null, verified = false, lastLuminance = 0, lastContrast = 50, lastSharpness = 20, holdSince = null, holdMisses = 0, samples = [];
 let lastSetupDetections = [], lastPersonCheck = { ok: false, reason: 'missing' }, workstationMissingSince = null, workstationAssisted = false;
 let movedSince = null, darkSince = null, lastMoved = -Infinity, obstructionReported = false;
-let lastDetectTs = 0, lastAiScanAt = -Infinity, secondPersonChecks = 0, absentChecks = 0, objectStreak = { key: null, count: 0 };
+let lastDetectTs = 0, lastAiScanAt = -Infinity, secondPersonChecks = 0, absentChecks = 0, workstationMissingChecks = 0, objectStreak = { key: null, count: 0 };
 const lastAiAlertAt = Object.create(null);
 let running = false, starting = false, serverOffset = 0, lastPreview = 0, flushing = false;
 let timers = [], pending = [], pendingVerification = false;
@@ -479,6 +479,7 @@ function inspect() {
         }
 
         if (frame.personAbsent) {
+            workstationMissingChecks = 0;
             if (++absentChecks >= ABSENT_CONFIRM_CHECKS) {
                 const absentReason = frame.workstationVisible
                     ? 'Candidate left the desk / absent from side-camera view'
@@ -493,6 +494,19 @@ function inspect() {
             }
         } else {
             absentChecks = 0;
+            if (!workstationAssisted && !frame.workstationVisible) {
+                if (++workstationMissingChecks >= WORKSTATION_MISSING_CHECKS) {
+                    triggerWithCooldown(
+                        'workstation_missing',
+                        'secondary_camera_moved',
+                        'Laptop / workstation is no longer visible in side-camera view (camera angled away from desk)',
+                        { person_count: frame.personCount, workstation_visible: false },
+                        3
+                    );
+                }
+            } else {
+                workstationMissingChecks = 0;
+            }
         }
 
         if (frame.unauthorizedObject) {
@@ -521,6 +535,8 @@ function inspect() {
                 ? `${frame.unauthorizedObject.objectClass} (${objectStreak.count}/${AI_CONFIRM_CHECKS})`
                 : frame.personAbsent
                 ? `No person in view (${absentChecks}/${ABSENT_CONFIRM_CHECKS})`
+                : (!workstationAssisted && !frame.workstationVisible)
+                ? `Laptop/desk not visible (${workstationMissingChecks}/${WORKSTATION_MISSING_CHECKS})`
                 : 'Desk clear';
             statusList.textContent = `Desk AI active · People: ${frame.personCount} · ${alertNote}`;
         }
