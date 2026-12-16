@@ -49,7 +49,30 @@ let movedSince = null, darkSince = null, lastMoved = -Infinity, obstructionRepor
 let lastDetectTs = 0, lastAiScanAt = -Infinity, secondPersonChecks = 0, absentChecks = 0, workstationMissingChecks = 0, objectStreak = { key: null, count: 0 };
 const lastAiAlertAt = Object.create(null);
 let running = false, starting = false, serverOffset = 0, lastPreview = 0, flushing = false;
-let timers = [], pending = [], pendingVerification = false;
+let timers = [], periodicPhotoTimers = [], periodicPhotosScheduled = false, pending = [], pendingVerification = false;
+
+function scheduleRandomDeskPhotos() {
+    if (periodicPhotosScheduled || typeof setTimeout !== 'function') return;
+    periodicPhotosScheduled = true;
+    const randomBetween = (minMs, maxMs) => Math.round(minMs + Math.random() * (maxMs - minMs));
+    // 3 random periodic desk-check snapshots spread across the exam (1.5-3m, 5-9m, 12-18m)
+    const delays = [
+        randomBetween(90 * 1000, 180 * 1000),
+        randomBetween(300 * 1000, 540 * 1000),
+        randomBetween(720 * 1000, 1080 * 1000)
+    ];
+    periodicPhotoTimers = delays.map(delayMs => setTimeout(() => {
+        if (running && verified && trackLive()) {
+            uploadReferencePhoto('periodic');
+        }
+    }, delayMs));
+}
+
+function clearPeriodicPhotoTimers() {
+    if (typeof clearTimeout === 'function') periodicPhotoTimers.forEach(clearTimeout);
+    periodicPhotoTimers = [];
+    periodicPhotosScheduled = false;
+}
 let sensorActive = false, fixedStandMode = false;
 let pairingToken = new URL(location.href).searchParams.get('token');
 history.replaceState(null, '', location.pathname); // Never leave the pairing secret in referrers or browser history URLs.
@@ -213,6 +236,8 @@ async function uploadReferencePhoto(source = 'initial') {
         if (res.ok) {
             connection.textContent = source === 'requested'
                 ? 'Connected · desk check photo delivered'
+                : source === 'periodic'
+                ? 'Connected · periodic desk check photo delivered'
                 : 'Connected · desk baseline photo saved';
         } else {
             connection.textContent = `Desk photo rejected (${res.status})`;
@@ -254,6 +279,7 @@ function commitVerification() {
         message.textContent = 'Placement verified. Desk AI monitoring is active. Keep this page open.';
         document.getElementById('criteria').textContent = 'Placement verified · Setup preview stopped · Desk AI active';
         uploadReferencePhoto('initial');
+        scheduleRandomDeskPhotos();
         heartbeat();
     });
 }
@@ -672,6 +698,7 @@ button.addEventListener('click', async () => {
         ];
 
         message.textContent = verified ? 'Monitoring resumed. Keep this page open.' : 'Position the phone and check the 4 criteria below.';
+        if (verified) scheduleRandomDeskPhotos();
         acquireWakeLock();
     } catch (error) {
         running = false;
@@ -779,6 +806,7 @@ window.addEventListener('online', () => {
 
 window.addEventListener('pagehide', () => {
     if (disconnectAlertTimer) { clearTimeout(disconnectAlertTimer); disconnectAlertTimer = null; }
+    clearPeriodicPhotoTimers();
     timers.forEach(clearInterval);
     socket?.disconnect();
     detector?.close();
