@@ -1,8 +1,8 @@
 import { sideCameraLabels } from '../utils/violationLabels';
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
-import { 
-    ArrowLeft, Users, AlertTriangle, Activity, CheckCircle, 
+import {
+    ArrowLeft, Users, AlertTriangle, Activity, CheckCircle,
     XCircle, Clock, FileText, ExternalLink, RefreshCw,
     Download, Printer, PieChart, BarChart2, Shield
 } from 'lucide-react';
@@ -88,7 +88,7 @@ const ExamSummary = ({ examId, onBack }) => {
         const examCode = summary.exam?.examCode || 'EXAM';
         const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
         const headers = ["Student Name", "Roll Number", "Candidate ID", "Exam Code", "Start Time", "End Time", "Violations Count", "Risk Score", "Risk Category", "Submission Status", "Submission Type"];
-        
+
         const rows = summary.sessions.map(s => {
             const riskCategory = s.finalRiskScore >= 60 ? "High Risk" : s.finalRiskScore >= 30 ? "Moderate Risk" : "Low Risk";
             return [
@@ -176,7 +176,7 @@ const ExamSummary = ({ examId, onBack }) => {
                     <ArrowLeft size={18} />
                     <span>Back to Exams</span>
                 </button>
-                
+
                 <div className="summary-title-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px', width: '100%' }}>
                     <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -194,7 +194,7 @@ const ExamSummary = ({ examId, onBack }) => {
                         <button type="button" className="md-btn md-btn-outlined md-btn-sm" onClick={fetchSummary} title="Refresh summary to include newly delivered evidence">
                             <RefreshCw size={14} /> Refresh
                         </button>
-                        <button 
+                        <button
                             className="md-btn md-btn-outlined md-btn-sm"
                             onClick={handleExportCSV}
                             title="Export student roster & risk scores as CSV spreadsheet"
@@ -202,7 +202,7 @@ const ExamSummary = ({ examId, onBack }) => {
                             <Download size={14} />
                             <span>Export CSV</span>
                         </button>
-                        <button 
+                        <button
                             className="md-btn md-btn-primary md-btn-sm"
                             onClick={handlePrintPDF}
                             title="Open print dialog to save formal PDF audit report"
@@ -305,7 +305,7 @@ const ExamSummary = ({ examId, onBack }) => {
 
             {/* Interactive Analytics Section: Risk Distribution & Violation Type Breakdown */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-                
+
                 {/* Card 1: Risk Score Distribution */}
                 <div className="md-card" style={{ padding: '20px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
@@ -408,74 +408,74 @@ const ExamSummary = ({ examId, onBack }) => {
                             </thead>
                             <tbody>
                                 {sessions.map((s) => (
-                                    <tr
-                                        key={s.sessionId}
-                                        className="summary-table-row"
-                                        style={s.pendingLateEvidenceCount > 0 ? { background: 'var(--warning-soft)', boxShadow: 'inset 4px 0 0 var(--warning)' } : undefined}
-                                    >
-                                        <td className="student-id-cell">
-                                            <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                                <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '13.5px' }}>
-                                                    {s.studentName || s.studentId || 'Candidate'}
-                                                </span>
-                                                <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                                                    {s.rollNumber ? `Roll: ${s.rollNumber}` : s.studentId}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td className="time-cell">
-                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)' }}>
-                                                <Clock size={13} />
-                                                {new Date(s.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <span className={`violation-count-badge ${s.violationCount > 0 ? 'has-violations' : ''}`}>
-                                                {s.violationCount} alerts
-                                            </span>
-                                            {s.pendingLateEvidenceCount > 0 && (
-                                                <div style={{ color: 'var(--warning)', fontSize: '12px', marginTop: '4px' }}>
-                                                    {s.pendingLateEvidenceCount} late arrival(s) to review
-                                                </div>
-                                            )}
-                                        </td>
-                                        <td>
-                                            <RiskScoreBadge score={s.finalRiskScore} />
-                                        </td>
-                                        <td>
-                                            {s.submitted ? (
-                                                <button 
-                                                    type="button"
-                                                    className="submission-badge submitted"
-                                                    onClick={() => openStudentEvidence(s.sessionId, 'submission')}
-                                                    style={{ cursor: 'pointer', border: 'none', font: 'inherit', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                                                    title="Click to view candidate submission script & files"
-                                                >
-                                                    <CheckCircle size={13} />
-                                                    <span>
-                                                        {s.submissionType === 'both' ? 'Typed + File' : s.submissionType === 'text' ? 'Typed Script' : 'Attached File'}
+                                        <tr
+                                            key={s.sessionId}
+                                            className="summary-table-row"
+                                            style={s.pendingLateEvidenceCount > 0 ? { background: 'var(--warning-soft)', boxShadow: 'inset 4px 0 0 var(--warning)' } : undefined}
+                                        >
+                                            <td className="student-id-cell">
+                                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                                    <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '13.5px' }}>
+                                                        {s.studentName || s.studentId || 'Candidate'}
                                                     </span>
-                                                </button>
-                                            ) : (
-                                                <span className="submission-badge unsubmitted">
-                                                    <XCircle size={13} />
-                                                    Not Submitted
+                                                    <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                                                        {s.rollNumber ? `Roll: ${s.rollNumber}` : s.studentId}
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td className="time-cell">
+                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)' }}>
+                                                    <Clock size={13} />
+                                                    {new Date(s.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                 </span>
-                                            )}
-                                        </td>
-                                        <td className="no-print" style={{ textAlign: 'right' }}>
-                                            <button 
-                                                className="evidence-action-btn"
-                                                onClick={() => openStudentEvidence(s.sessionId, s.pendingLateEvidenceCount > 0 ? 'evidence' : null)}
-                                                title="Review candidate screenshot & violation evidence"
-                                            >
-                                                <ExternalLink size={14} />
-                                                <span>Review Evidence</span>
-                                            </button>
-                                        </td>
-                                    </tr>
+                                            </td>
+                                            <td>
+                                                <span className={`violation-count-badge ${s.violationCount > 0 ? 'has-violations' : ''}`}>
+                                                    {s.violationCount} alerts
+                                                </span>
+                                                {s.pendingLateEvidenceCount > 0 && (
+                                                    <div style={{ color: 'var(--warning)', fontSize: '12px', marginTop: '4px' }}>
+                                                        {s.pendingLateEvidenceCount} late arrival(s) to review
+                                                    </div>
+                                                )}
+                                            </td>
+                                            <td>
+                                                <RiskScoreBadge score={s.finalRiskScore} />
+                                            </td>
+                                            <td>
+                                                {s.submitted ? (
+                                                    <button
+                                                        type="button"
+                                                        className="submission-badge submitted"
+                                                        onClick={() => openStudentEvidence(s.sessionId, 'submission')}
+                                                        style={{ cursor: 'pointer', border: 'none', font: 'inherit', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                                                        title="Click to view candidate submission script & files"
+                                                    >
+                                                        <CheckCircle size={13} />
+                                                        <span>
+                                                            {s.submissionType === 'both' ? 'Typed + File' : s.submissionType === 'text' ? 'Typed Script' : 'Attached File'}
+                                                        </span>
+                                                    </button>
+                                                ) : (
+                                                    <span className="submission-badge unsubmitted">
+                                                        <XCircle size={13} />
+                                                        Not Submitted
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="no-print" style={{ textAlign: 'right' }}>
+                                                <button
+                                                    className="evidence-action-btn"
+                                                    onClick={() => openStudentEvidence(s.sessionId, s.pendingLateEvidenceCount > 0 ? 'evidence' : null)}
+                                                    title="Review candidate screenshot & violation evidence"
+                                                >
+                                                    <ExternalLink size={14} />
+                                                    <span>Review Evidence</span>
+                                                </button>
+                                            </td>
+                                        </tr>
                                 ))}
-                            </tbody>
+                                    </tbody>
                         </table>
                     </div>
                 )}
@@ -484,22 +484,22 @@ const ExamSummary = ({ examId, onBack }) => {
             {/* Evidence Modal overlay when clicking a student row */}
             {selectedStudentSessionId && (
                 <ModalPortal>
-                <div className="modal-backdrop no-print" onClick={() => setSelectedStudentSessionId(null)}>
-                    <div className="modal-dialog large-modal" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <h3>Candidate Evidence Review</h3>
-                            <button 
-                                className="modal-close-btn" 
-                                onClick={() => setSelectedStudentSessionId(null)}
-                            >
-                                &times;
-                            </button>
-                        </div>
-                        <div className="modal-body" style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-                            <EvidenceViewer sessionId={selectedStudentSessionId} initialTab={selectedModalTab} />
+                    <div className="modal-backdrop no-print" onClick={() => setSelectedStudentSessionId(null)}>
+                        <div className="modal-dialog large-modal" onClick={(e) => e.stopPropagation()}>
+                            <div className="modal-header">
+                                <h3>Candidate Evidence Review</h3>
+                                <button
+                                    className="modal-close-btn"
+                                    onClick={() => setSelectedStudentSessionId(null)}
+                                >
+                                    &times;
+                                </button>
+                            </div>
+                            <div className="modal-body" style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                                <EvidenceViewer sessionId={selectedStudentSessionId} initialTab={selectedModalTab} isExamEnded={true} />
+                            </div>
                         </div>
                     </div>
-                </div>
                 </ModalPortal>
             )}
         </div>

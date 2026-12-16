@@ -107,7 +107,7 @@ function getCategoryInfo(typeStr, details = {}) {
     return { key: 'other', label: 'Suspicious Activity', Icon: AlertTriangle, color: 'var(--warning)', badgeBg: 'var(--warning-soft)' };
 }
 
-export default function EvidenceViewer({ sessionId, liveViolations = [], secondaryCameraMeta = null, initialTab = null }) {
+export default function EvidenceViewer({ sessionId, liveViolations = [], secondaryCameraMeta = null, initialTab = null, isExamEnded = false }) {
     const { authFetch } = useAuth();
     const [mainTab, setMainTab] = useState(initialTab || 'submission'); // 'submission', 'evidence', 'identity'
     const [history, setHistory] = useState([]);
@@ -826,8 +826,8 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
                             <span style={{ fontWeight: 600, fontSize: '15px', color: 'var(--text-main)' }}>
                                 Viewing: {studentDisplayName}{rollDisplay}
                             </span>
-                            <span className={`md-badge ${isTerminated ? 'status-completed' : 'status-active'}`} style={{ textTransform: 'uppercase', background: isTerminated ? 'var(--danger-bg)' : 'var(--success-bg)', color: 'var(--text-on-color)' }}>
-                                {isTerminated ? 'Terminated' : 'Active Live'}
+                            <span className={`md-badge ${isTerminated ? 'status-completed' : (isExamEnded || sessionData?.status === 'completed') ? 'status-completed' : 'status-active'}`} style={{ textTransform: 'uppercase', background: isTerminated ? 'var(--danger-bg)' : (isExamEnded || sessionData?.status === 'completed') ? 'var(--bg-muted)' : 'var(--success-bg)', color: (isExamEnded || sessionData?.status === 'completed') && !isTerminated ? 'var(--text-main)' : 'var(--text-on-color)' }}>
+                                {isTerminated ? 'Terminated' : (isExamEnded || sessionData?.status === 'completed') ? 'Completed' : 'Active Live'}
                             </span>
                         </div>
                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -847,7 +847,7 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
                             <Printer size={14} />
                             <span>Student PDF</span>
                         </button>
-                        {!isTerminated ? (
+                        {!isTerminated && !(isExamEnded || sessionData?.status === 'completed') ? (
                             <>
                                 <button 
                                     className="md-btn md-btn-sm" 
@@ -869,12 +869,12 @@ export default function EvidenceViewer({ sessionId, liveViolations = [], seconda
                                     <span>Terminate Candidate</span>
                                 </button>
                             </>
-                        ) : (
+                        ) : isTerminated ? (
                             <div style={{ color: 'var(--danger)', fontSize: '12px', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <AlertCircle size={14} />
                                 <span>Session Terminated: "{sessionData?.terminationReason || 'Integrity Violation'}"</span>
                             </div>
-                        )}
+                        ) : null}
                     </div>
                 </div>
 
