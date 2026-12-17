@@ -198,8 +198,8 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
             return;
         }
         const cleanCode = customCode.trim().toUpperCase();
-        if (cleanCode && (!/^[A-Z0-9-]{3,32}$/.test(cleanCode) || !/[A-Z0-9]/.test(cleanCode))) {
-            setFormError('Custom exam code must be 3–32 letters, numbers, or hyphens.');
+        if (cleanCode && (!/^[A-Z0-9-]{4,32}$/.test(cleanCode) || !/[A-Z0-9]/.test(cleanCode))) {
+            setFormError('Custom exam code must be 4–32 letters, numbers, or hyphens (e.g. EXAM-101 or CS373-MID).');
             return;
         }
         const parsedDuration = Number(durationMinutes);
@@ -795,10 +795,14 @@ export default function ExamManager({ onSelectExamForMonitoring, onSelectExamSum
                                                 <input
                                                     type="text"
                                                     className="md-input"
-                                                    placeholder="Auto-generated if empty"
+                                                    maxLength={32}
+                                                    placeholder="e.g. EXAM-101 (auto if empty)"
                                                     value={customCode}
-                                                    onChange={(e) => setCustomCode(e.target.value)}
+                                                    onChange={(e) => setCustomCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))}
                                                 />
+                                                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                                                    4–32 letters, numbers, or hyphens (e.g. <code>EXAM-101</code>, <code>CS373-MID</code>)
+                                                </div>
                                             </div>
 
                                             <div className="md-form-group" style={{ marginBottom: 0 }}>
